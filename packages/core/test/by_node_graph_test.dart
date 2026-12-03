@@ -404,5 +404,271 @@ void main() {
 
       expect(find.text('Edge Tap Child'), findsOneWidget);
     });
+
+    testWidgets(
+        'floating canvas controls zoom in, zoom out, and fit all nodes inside viewport',
+        (tester) async {
+      final controller = ByNodeGraphController();
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Root',
+        isExpanded: true,
+        children: [
+          ByNode<String>(
+            id: 'c1',
+            data: 'Branch 1',
+            isExpanded: true,
+            children: [
+              ByNode<String>(id: 'g1', data: 'Leaf 1'),
+              ByNode<String>(id: 'g2', data: 'Leaf 2'),
+            ],
+          ),
+          ByNode<String>(id: 'c2', data: 'Branch 2'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 300,
+              child: ByNodeGraph<String>(
+                controller: controller,
+                rootNode: root,
+                showControls: true,
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.zoom_in_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.zoom_out_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.fit_screen_rounded), findsOneWidget);
+
+      // Zoom In
+      await tester.tap(find.byIcon(Icons.zoom_in_rounded));
+      await tester.pumpAndSettle();
+      final zoomedInScale =
+          controller.transformationController.value.storage[0];
+      expect(zoomedInScale, greaterThan(1.0));
+
+      // Zoom Out
+      await tester.tap(find.byIcon(Icons.zoom_out_rounded));
+      await tester.pumpAndSettle();
+      final zoomedOutScale =
+          controller.transformationController.value.storage[0];
+      expect(zoomedOutScale, closeTo(1.0, 0.01));
+
+      // Fit All Nodes inside 400x300 viewport (graph is much wider than 400px)
+      await tester.tap(find.byIcon(Icons.fit_screen_rounded));
+      await tester.pumpAndSettle();
+      final fitScale =
+          controller.transformationController.value.storage[0];
+      expect(fitScale, lessThan(1.0));
+
+      controller.dispose();
+    });
+
+    testWidgets('showControls false hides floating canvas controls',
+        (tester) async {
+      final root = ByNode<String>(id: 'root', data: 'Root');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByNodeGraph<String>(
+              rootNode: root,
+              showControls: false,
+              nodeBuilder: (context, node) => Center(child: Text(node.data)),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.zoom_in_rounded), findsNothing);
+      expect(find.byIcon(Icons.zoom_out_rounded), findsNothing);
+      expect(find.byIcon(Icons.fit_screen_rounded), findsNothing);
+    });
+
+    testWidgets('controlsAlignment positions floating controls at bottomLeft',
+        (tester) async {
+      final root = ByNode<String>(id: 'root', data: 'Root');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 300,
+              child: ByNodeGraph<String>(
+                rootNode: root,
+                controlsAlignment: Alignment.bottomLeft,
+                controlsPadding: const EdgeInsets.all(16),
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final zoomInCenter =
+          tester.getCenter(find.byIcon(Icons.zoom_in_rounded));
+      expect(zoomInCenter.dx, lessThan(100));
+      expect(zoomInCenter.dy, greaterThan(150));
+    });
+
+    testWidgets(
+        'autoFocusOnExpand pans/zooms camera to expanded node and children',
+        (tester) async {
+      final controller = ByNodeGraphController();
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Root',
+        children: [
+          ByNode<String>(id: 'c1', data: 'Focused Child 1'),
+          ByNode<String>(id: 'c2', data: 'Focused Child 2'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 300,
+              child: ByNodeGraph<String>(
+                controller: controller,
+                rootNode: root,
+                autoFocusOnExpand: true,
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final beforeMatrix =
+          Matrix4.copy(controller.transformationController.value);
+
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+
+      final afterMatrix = controller.transformationController.value;
+      expect(afterMatrix, isNot(equals(beforeMatrix)));
+      expect(find.text('Focused Child 1'), findsOneWidget);
+
+      controller.dispose();
+    });
+
+    testWidgets('initialFitToScreen fits all visible nodes on mount',
+        (tester) async {
+      final controller = ByNodeGraphController();
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Root',
+        isExpanded: true,
+        children: [
+          ByNode<String>(
+            id: 'c1',
+            data: 'Branch',
+            isExpanded: true,
+            children: [
+              ByNode<String>(id: 'g1', data: 'Leaf'),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 300,
+              child: ByNodeGraph<String>(
+                controller: controller,
+                rootNode: root,
+                initialFitToScreen: true,
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(
+        controller.transformationController.value.storage[0],
+        lessThan(1.0),
+      );
+
+      controller.dispose();
+    });
+
+    testWidgets(
+        'ByGraphControlsConfig supports horizontal axis and reset zoom button',
+        (tester) async {
+      final root = ByNode<String>(id: 'root', data: 'Root');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 300,
+              child: ByNodeGraph<String>(
+                rootNode: root,
+                controlsConfig: const ByGraphControlsConfig(
+                  axis: Axis.horizontal,
+                  showResetZoomButton: true,
+                ),
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.center_focus_strong_rounded), findsOneWidget);
+      final zoomInCenter =
+          tester.getCenter(find.byIcon(Icons.zoom_in_rounded));
+      final resetCenter =
+          tester.getCenter(find.byIcon(Icons.center_focus_strong_rounded));
+      expect(zoomInCenter.dy, closeTo(resetCenter.dy, 1.0));
+      expect(resetCenter.dx, greaterThan(zoomInCenter.dx));
+    });
+
+    testWidgets('onNodeDoubleTap and onNodeLongPress fire on gestures',
+        (tester) async {
+      final root = ByNode<String>(id: 'root', data: 'Gesture Node');
+      String? doubleTappedId;
+      String? longPressedId;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByNodeGraph<String>(
+              rootNode: root,
+              onNodeDoubleTap: (node) => doubleTappedId = node.id,
+              onNodeLongPress: (node) => longPressedId = node.id,
+              nodeBuilder: (context, node) => Center(child: Text(node.data)),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Gesture Node'));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('Gesture Node'));
+      await tester.pumpAndSettle();
+      expect(doubleTappedId, equals('root'));
+
+      await tester.longPress(find.text('Gesture Node'));
+      await tester.pumpAndSettle();
+      expect(longPressedId, equals('root'));
+    });
   });
 }

@@ -62,7 +62,7 @@ class ByEdgePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final hierarchyPaint = Paint()
       ..color = hierarchyColor
-      ..strokeWidth = 1.8
+      ..strokeWidth = config.hierarchyEdgeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
@@ -72,7 +72,7 @@ class ByEdgePainter extends CustomPainter {
 
     final lateralPaint = Paint()
       ..color = lateralColor
-      ..strokeWidth = 1.5
+      ..strokeWidth = config.lateralEdgeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
@@ -128,7 +128,9 @@ class ByEdgePainter extends CustomPainter {
       ..cubicTo(ctrl1.dx, ctrl1.dy, ctrl2.dx, ctrl2.dy, end.dx, end.dy);
 
     canvas.drawPath(path, strokePaint);
-    _drawArrowHead(canvas, ctrl2, end, arrowPaint);
+    if (config.showEdgeArrows) {
+      _drawArrowHead(canvas, ctrl2, end, arrowPaint);
+    }
 
     if (label != null && label.isNotEmpty) {
       final mid = _cubicBezierPoint(0.5, start, ctrl1, ctrl2, end);
@@ -184,7 +186,7 @@ class ByEdgePainter extends CustomPainter {
     Paint paint,
   ) {
     final angle = math.atan2(tip.dy - from.dy, tip.dx - from.dx);
-    const double arrowSize = 7.0;
+    final double arrowSize = config.edgeArrowSize;
     const double arrowAngle = math.pi / 6;
 
     final p1 = Offset(

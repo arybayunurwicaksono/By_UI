@@ -5,6 +5,19 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.1
+
+### Added
+* **ByNodeGraph Canvas Controls & Camera Enhancements**:
+  * Floating canvas action panel (`Zoom In`, `Zoom Out`, `Fit All Nodes`, and optional `Reset Zoom`) with smooth `Matrix4Tween` camera transitions.
+  * Programmatic camera methods on `ByNodeGraphController`: `zoomIn()`, `zoomOut()`, and `fitToScreen()`.
+  * `ByGraphControlsConfig` (`enabled`, `alignment`, `padding`, `axis`, `backgroundColor`, `borderColor`, `iconColor`, `borderRadius`, `buttonSize`, `showResetZoomButton`) along with `showControls`, `controlsAlignment`, and `controlsPadding` shorthands.
+  * `autoFocusOnExpand` to smoothly pan/zoom the camera to frame an expanded node and its children, plus `initialFitToScreen` to fit all visible nodes on mount.
+  * Edge styling options in `ByGraphConfig` (`hierarchyEdgeWidth`, `lateralEdgeWidth`, `showEdgeArrows`, `edgeArrowSize`).
+  * Additional node gesture callbacks: `onNodeDoubleTap` and `onNodeLongPress`.
+* **Showcase App (`apps/sample`)**:
+  * Added setup controls for `Auto-Focus on Expand`, `Initial Fit to Screen`, `Show Canvas Zoom Controls`, `Show Edge Direction Arrows`, `Show Reset Zoom Button`, `Controls Position`, and `Controls Orientation`.
+
 ## 0.2.0
 
 ### Added

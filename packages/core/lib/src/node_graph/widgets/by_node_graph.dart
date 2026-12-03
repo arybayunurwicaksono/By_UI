@@ -4,6 +4,7 @@ import '../engine/by_layout_engine.dart';
 import '../models/by_edge.dart';
 import '../models/by_expand_icon_config.dart';
 import '../models/by_graph_config.dart';
+import '../models/by_graph_controls_config.dart';
 import '../models/by_node.dart';
 import '../models/by_node_tooltip_config.dart';
 import '../painters/by_edge_painter.dart';
@@ -43,6 +44,31 @@ class ByNodeGraph<T> extends StatefulWidget {
   /// Whether to display the infinite grid background. Defaults to `true`.
   final bool showGrid;
 
+  /// Whether to display the floating canvas zoom/fit action buttons. Defaults to `true`.
+  final bool showControls;
+
+  /// Alignment of the floating canvas controls within the viewport.
+  ///
+  /// Defaults to [Alignment.bottomRight].
+  final AlignmentGeometry controlsAlignment;
+
+  /// Padding from the viewport edges for the floating canvas controls.
+  final EdgeInsets controlsPadding;
+
+  /// Comprehensive configuration for the floating canvas zoom/fit controls.
+  ///
+  /// When provided, overrides [showControls], [controlsAlignment], and
+  /// [controlsPadding].
+  final ByGraphControlsConfig? controlsConfig;
+
+  /// Whether the camera automatically pans/zooms to frame a node and its
+  /// children after expanding. Defaults to `false`.
+  final bool autoFocusOnExpand;
+
+  /// Whether the graph automatically fits all visible nodes inside the
+  /// viewport on initial mount. Defaults to `false`.
+  final bool initialFitToScreen;
+
   /// Optional programmatic controller for camera focus, zoom reset, and expand/collapse.
   final ByNodeGraphController? controller;
 
@@ -58,6 +84,12 @@ class ByNodeGraph<T> extends StatefulWidget {
 
   /// Optional callback fired whenever a node is tapped.
   final ValueChanged<ByNode<T>>? onNodeTap;
+
+  /// Optional callback fired whenever a node is double-tapped.
+  final ValueChanged<ByNode<T>>? onNodeDoubleTap;
+
+  /// Optional callback fired whenever a node is long-pressed.
+  final ValueChanged<ByNode<T>>? onNodeLongPress;
 
   /// Toggles whether tapping a node displays a custom tooltip anchored to it.
   ///
@@ -99,10 +131,18 @@ class ByNodeGraph<T> extends StatefulWidget {
     this.config = const ByGraphConfig(),
     this.expandIconConfig = const ByExpandIconConfig(),
     this.showGrid = true,
+    this.showControls = true,
+    this.controlsAlignment = Alignment.bottomRight,
+    this.controlsPadding = const EdgeInsets.all(12),
+    this.controlsConfig,
+    this.autoFocusOnExpand = false,
+    this.initialFitToScreen = false,
     this.controller,
     this.onExpandRequest,
     this.onBeforeExpand,
     this.onNodeTap,
+    this.onNodeDoubleTap,
+    this.onNodeLongPress,
     this.enableNodeTooltip = false,
     this.nodeTooltipBuilder,
     this.tooltipConfig = const ByNodeTooltipConfig(),
@@ -119,8 +159,10 @@ class ByNodeGraph<T> extends StatefulWidget {
 }
 
 class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _edgeAnimController;
+  late final AnimationController _cameraAnimController;
+  Animation<Matrix4>? _cameraAnim;
   ByNodeGraphController? _internalController;
   final Map<String, LayerLink> _nodeLinks = {};
   final Set<String> _loadingNodeIds = {};
@@ -143,14 +185,34 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
       duration: widget.config.layoutAnimationDuration,
       value: 1.0,
     );
+    _cameraAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    )..addListener(() {
+        if (_cameraAnim != null) {
+          _effectiveController.transformationController.value =
+              _cameraAnim!.value;
+        }
+      });
     _attachController();
     _recomputeLayout(animate: false);
+
+    if (widget.initialFitToScreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _fitToScreen(const EdgeInsets.all(28));
+        }
+      });
+    }
   }
 
   void _attachController() {
     _effectiveController.attach(
       onFocusNode: _focusOnNode,
       onResetZoom: _resetZoom,
+      onZoomIn: (factor) => _zoomBy(factor),
+      onZoomOut: (factor) => _zoomBy(1.0 / factor),
+      onFitToScreen: _fitToScreen,
       onExpandAll: _expandAll,
       onCollapseAll: _collapseAll,
       onDismissTooltip: _dismissTooltip,
@@ -179,6 +241,7 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     widget.controller?.detach();
     _internalController?.dispose();
     _edgeAnimController.dispose();
+    _cameraAnimController.dispose();
     super.dispose();
   }
 
@@ -247,6 +310,9 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
             _loadingNodeIds.remove(node.id);
             _recomputeLayout(animate: true);
           });
+          if (widget.autoFocusOnExpand && node.isExpanded) {
+            _focusOnExpandedBranch(node);
+          }
         }
       }
       return;
@@ -256,6 +322,9 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
       node.isExpanded = !node.isExpanded;
       _recomputeLayout(animate: true);
     });
+    if (widget.autoFocusOnExpand && node.isExpanded) {
+      _focusOnExpandedBranch(node);
+    }
   }
 
   void _handleNodeTap(ByNode<T> node) {
@@ -291,16 +360,170 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     if (box == null || !box.hasSize) return;
 
     final viewport = box.size;
+    final currentScale =
+        _effectiveController.transformationController.value.storage[0];
+    final scale = currentScale > 0 ? currentScale : 1.0;
     final centerX = pos.dx + (widget.config.nodeWidth / 2);
     final centerY = pos.dy + (widget.config.nodeHeight / 2);
-    final tx = (viewport.width / 2) - centerX;
-    final ty = (viewport.height / 2) - centerY;
+    final tx = (viewport.width / 2) - (centerX * scale);
+    final ty = (viewport.height / 2) - (centerY * scale);
 
-    _effectiveController.transformationController.value =
-        Matrix4.translationValues(tx, ty, 0);
+    final target = Matrix4.identity()
+      ..setEntry(0, 0, scale)
+      ..setEntry(1, 1, scale)
+      ..setEntry(0, 3, tx)
+      ..setEntry(1, 3, ty);
+    _animateMatrixTo(target);
+  }
+
+  void _focusOnExpandedBranch(ByNode<T> parent) {
+    if (!mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+
+    final viewport = box.size;
+    final cfg = widget.config;
+    final branchNodes = <ByNode<T>>[parent, ...parent.children];
+
+    double minX = double.infinity;
+    double minY = double.infinity;
+    double maxX = double.negativeInfinity;
+    double maxY = double.negativeInfinity;
+
+    for (final n in branchNodes) {
+      final pos = _currentPositions[n.id] ?? n.position;
+      minX = math.min(minX, pos.dx);
+      minY = math.min(minY, pos.dy);
+      maxX = math.max(maxX, pos.dx + cfg.nodeWidth);
+      maxY = math.max(maxY, pos.dy + cfg.nodeHeight);
+    }
+
+    const padding = EdgeInsets.all(28);
+    final contentWidth = math.max(1.0, maxX - minX);
+    final contentHeight = math.max(1.0, maxY - minY);
+    final availWidth = math.max(1.0, viewport.width - padding.horizontal);
+    final availHeight = math.max(1.0, viewport.height - padding.vertical);
+
+    final currentScale =
+        _effectiveController.transformationController.value.storage[0];
+    final safeCurrentScale = currentScale > 0 ? currentScale : 1.0;
+    final fitBranchScale = math.min(
+      availWidth / contentWidth,
+      availHeight / contentHeight,
+    );
+    final targetScale = math.min(safeCurrentScale, fitBranchScale).clamp(
+      cfg.minScale,
+      cfg.maxScale,
+    );
+
+    final contentCenterX = (minX + maxX) / 2;
+    final contentCenterY = (minY + maxY) / 2;
+    final tx = (viewport.width / 2) - (contentCenterX * targetScale);
+    final ty = (viewport.height / 2) - (contentCenterY * targetScale);
+
+    final target = Matrix4.identity()
+      ..setEntry(0, 0, targetScale)
+      ..setEntry(1, 1, targetScale)
+      ..setEntry(0, 3, tx)
+      ..setEntry(1, 3, ty);
+    _animateMatrixTo(target);
+  }
+
+  void _animateMatrixTo(Matrix4 target) {
+    final current = Matrix4.copy(
+      _effectiveController.transformationController.value,
+    );
+    _cameraAnim = Matrix4Tween(begin: current, end: target).animate(
+      CurvedAnimation(
+        parent: _cameraAnimController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+    _cameraAnimController.forward(from: 0.0);
+  }
+
+  void _zoomBy(double factor) {
+    if (!mounted || factor <= 0) return;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+
+    final viewport = box.size;
+    final current = _effectiveController.transformationController.value;
+    final currentScale = current.storage[0];
+    if (currentScale <= 0) return;
+
+    final targetScale = (currentScale * factor).clamp(
+      widget.config.minScale,
+      widget.config.maxScale,
+    );
+    final actualFactor = targetScale / currentScale;
+    if ((actualFactor - 1.0).abs() < 0.0001) return;
+
+    final focalX = viewport.width / 2;
+    final focalY = viewport.height / 2;
+    final scaleMatrix = Matrix4.identity()
+      ..setEntry(0, 0, actualFactor)
+      ..setEntry(1, 1, actualFactor)
+      ..setEntry(0, 3, focalX * (1.0 - actualFactor))
+      ..setEntry(1, 3, focalY * (1.0 - actualFactor));
+    final target = scaleMatrix.multiplied(current);
+    _animateMatrixTo(target);
+  }
+
+  void _fitToScreen(EdgeInsets padding) {
+    if (!mounted || _visibleNodes.isEmpty) return;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+
+    final viewport = box.size;
+    final cfg = widget.config;
+    final expandCfg = widget.expandIconConfig;
+    final extraRight =
+        expandCfg.enabled ? math.max(0.0, expandCfg.offset.dx) : 0.0;
+    final extraTop =
+        expandCfg.enabled ? math.max(0.0, -expandCfg.offset.dy) : 0.0;
+
+    double minX = double.infinity;
+    double minY = double.infinity;
+    double maxX = double.negativeInfinity;
+    double maxY = double.negativeInfinity;
+
+    for (final node in _visibleNodes) {
+      final pos = _currentPositions[node.id] ?? node.position;
+      minX = math.min(minX, pos.dx);
+      minY = math.min(minY, pos.dy - extraTop);
+      maxX = math.max(maxX, pos.dx + cfg.nodeWidth + extraRight);
+      maxY = math.max(maxY, pos.dy + cfg.nodeHeight);
+    }
+
+    final contentWidth = math.max(1.0, maxX - minX);
+    final contentHeight = math.max(1.0, maxY - minY);
+    final availWidth = math.max(1.0, viewport.width - padding.horizontal);
+    final availHeight = math.max(1.0, viewport.height - padding.vertical);
+
+    final scale = math.min(
+      availWidth / contentWidth,
+      availHeight / contentHeight,
+    ).clamp(cfg.minScale, cfg.maxScale);
+
+    final contentCenterX = (minX + maxX) / 2;
+    final contentCenterY = (minY + maxY) / 2;
+    final viewportCenterX = padding.left + (availWidth / 2);
+    final viewportCenterY = padding.top + (availHeight / 2);
+
+    final tx = viewportCenterX - (contentCenterX * scale);
+    final ty = viewportCenterY - (contentCenterY * scale);
+
+    final target = Matrix4.identity()
+      ..setEntry(0, 0, scale)
+      ..setEntry(1, 1, scale)
+      ..setEntry(0, 3, tx)
+      ..setEntry(1, 3, ty);
+    _animateMatrixTo(target);
   }
 
   void _resetZoom() {
+    _cameraAnimController.stop();
     _effectiveController.transformationController.value = Matrix4.identity();
   }
 
@@ -456,8 +679,122 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
                 link: activeTooltipLink,
                 isDark: isDark,
               ),
+
+            // Layer 5: Floating Canvas Controls (Zoom In, Zoom Out, Fit All Nodes)
+            if (_effectiveControlsConfig.enabled)
+              Positioned.fill(
+                child: Padding(
+                  padding: _effectiveControlsConfig.padding,
+                  child: Align(
+                    alignment: _effectiveControlsConfig.alignment,
+                    child: _buildCanvasControls(
+                      isDark: isDark,
+                      ctrlCfg: _effectiveControlsConfig,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
+      ),
+    );
+  }
+
+  ByGraphControlsConfig get _effectiveControlsConfig =>
+      widget.controlsConfig ??
+      ByGraphControlsConfig(
+        enabled: widget.showControls,
+        alignment: widget.controlsAlignment,
+        padding: widget.controlsPadding,
+      );
+
+  Widget _buildCanvasControls({
+    required bool isDark,
+    required ByGraphControlsConfig ctrlCfg,
+  }) {
+    final bgColor = ctrlCfg.backgroundColor ??
+        (isDark ? const Color(0xFF1E293B) : Colors.white);
+    final borderColor = ctrlCfg.borderColor ??
+        (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0));
+    final iconColor = ctrlCfg.iconColor ??
+        (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155));
+    final size = ctrlCfg.buttonSize;
+
+    Widget controlButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon, size: size * 0.53, color: iconColor),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget divider() {
+      return ctrlCfg.axis == Axis.vertical
+          ? Container(width: size, height: 1, color: borderColor)
+          : Container(width: 1, height: size, color: borderColor);
+    }
+
+    final buttons = <Widget>[
+      controlButton(
+        icon: Icons.zoom_in_rounded,
+        tooltip: 'Zoom In',
+        onTap: () => _zoomBy(1.25),
+      ),
+      divider(),
+      controlButton(
+        icon: Icons.zoom_out_rounded,
+        tooltip: 'Zoom Out',
+        onTap: () => _zoomBy(1.0 / 1.25),
+      ),
+      divider(),
+      controlButton(
+        icon: Icons.fit_screen_rounded,
+        tooltip: 'Fit All Nodes',
+        onTap: () => _fitToScreen(const EdgeInsets.all(28)),
+      ),
+      if (ctrlCfg.showResetZoomButton) ...[
+        divider(),
+        controlButton(
+          icon: Icons.center_focus_strong_rounded,
+          tooltip: 'Reset Zoom',
+          onTap: _resetZoom,
+        ),
+      ],
+    ];
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bgColor.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(ctrlCfg.borderRadius),
+        border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(
+          math.max(0.0, ctrlCfg.borderRadius - 1),
+        ),
+        child: ctrlCfg.axis == Axis.vertical
+            ? Column(mainAxisSize: MainAxisSize.min, children: buttons)
+            : Row(mainAxisSize: MainAxisSize.min, children: buttons),
       ),
     );
   }
@@ -513,6 +850,12 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => _handleNodeTap(node),
+                    onDoubleTap: widget.onNodeDoubleTap != null
+                        ? () => widget.onNodeDoubleTap!(node)
+                        : null,
+                    onLongPress: widget.onNodeLongPress != null
+                        ? () => widget.onNodeLongPress!(node)
+                        : null,
                     child: widget.nodeBuilder(context, node),
                   ),
                 ),

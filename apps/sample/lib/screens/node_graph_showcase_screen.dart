@@ -35,6 +35,13 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
   bool _enableNodeTooltip = true;
   bool _dismissTooltipOnTapOutside = true;
   bool _showGrid = true;
+  bool _showControls = true;
+  bool _autoFocusOnExpand = true;
+  bool _initialFitToScreen = false;
+  bool _showEdgeArrows = true;
+  bool _showResetZoomButton = false;
+  Alignment _controlsAlignment = Alignment.bottomRight;
+  Axis _controlsAxis = Axis.vertical;
   bool _expandIconEnabled = true;
   bool _enablePulse = true;
   bool _simulateAsyncLoading = true;
@@ -111,6 +118,13 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       _enableNodeTooltip = true;
       _dismissTooltipOnTapOutside = true;
       _showGrid = true;
+      _showControls = true;
+      _autoFocusOnExpand = true;
+      _initialFitToScreen = false;
+      _showEdgeArrows = true;
+      _showResetZoomButton = false;
+      _controlsAlignment = Alignment.bottomRight;
+      _controlsAxis = Axis.vertical;
       _expandIconEnabled = true;
       _enablePulse = true;
       _simulateAsyncLoading = true;
@@ -368,6 +382,33 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           value: _showGrid,
                           onChanged: (val) => setState(() => _showGrid = val),
                         ),
+                        const SizedBox(height: 8),
+                        ByShowcaseSwitchTile(
+                          title: 'Show Canvas Zoom Controls',
+                          subtitle:
+                              'Displays floating Zoom In, Zoom Out, and Fit All Nodes buttons',
+                          value: _showControls,
+                          onChanged: (val) =>
+                              setState(() => _showControls = val),
+                        ),
+                        const SizedBox(height: 8),
+                        ByShowcaseSwitchTile(
+                          title: 'Auto-Focus on Expand',
+                          subtitle:
+                              'Smoothly pans camera to frame expanded node and its children',
+                          value: _autoFocusOnExpand,
+                          onChanged: (val) =>
+                              setState(() => _autoFocusOnExpand = val),
+                        ),
+                        const SizedBox(height: 8),
+                        ByShowcaseSwitchTile(
+                          title: 'Initial Fit to Screen',
+                          subtitle:
+                              'Automatically fits all visible nodes on first load',
+                          value: _initialFitToScreen,
+                          onChanged: (val) =>
+                              setState(() => _initialFitToScreen = val),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -452,6 +493,84 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           onChanged: (val) =>
                               setState(() => _gridSpacing = val),
                         ),
+                        const SizedBox(height: 12),
+                        ByShowcaseSwitchTile(
+                          title: 'Show Edge Direction Arrows',
+                          subtitle:
+                              'Renders directional arrowheads on hierarchy Bezier curves',
+                          value: _showEdgeArrows,
+                          onChanged: (val) =>
+                              setState(() => _showEdgeArrows = val),
+                        ),
+                        const SizedBox(height: 8),
+                        ByShowcaseSwitchTile(
+                          title: 'Show Reset Zoom Button',
+                          subtitle:
+                              'Adds a 1:1 Reset Zoom button to the floating controls panel',
+                          value: _showResetZoomButton,
+                          onChanged: (val) =>
+                              setState(() => _showResetZoomButton = val),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Controls Position:',
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final entry in const <(String, Alignment)>[
+                                ('Bottom Right', Alignment.bottomRight),
+                                ('Bottom Left', Alignment.bottomLeft),
+                                ('Top Right', Alignment.topRight),
+                                ('Top Left', Alignment.topLeft),
+                              ]) ...[
+                                ByShowcaseChoiceChip(
+                                  label: entry.$1,
+                                  isSelected: _controlsAlignment == entry.$2,
+                                  onTap: () => setState(
+                                    () => _controlsAlignment = entry.$2,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Controls Orientation:',
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ByShowcaseChoiceChip(
+                                label: 'Vertical',
+                                isSelected: _controlsAxis == Axis.vertical,
+                                onTap: () => setState(
+                                  () => _controlsAxis = Axis.vertical,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ByShowcaseChoiceChip(
+                                label: 'Horizontal',
+                                isSelected: _controlsAxis == Axis.horizontal,
+                                onTap: () => setState(
+                                  () => _controlsAxis = Axis.horizontal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -511,6 +630,14 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       edges: _edges,
       controller: _graphController,
       showGrid: _showGrid,
+      autoFocusOnExpand: _autoFocusOnExpand,
+      initialFitToScreen: _initialFitToScreen,
+      controlsConfig: ByGraphControlsConfig(
+        enabled: _showControls,
+        alignment: _controlsAlignment,
+        axis: _controlsAxis,
+        showResetZoomButton: _showResetZoomButton,
+      ),
       enableNodeTooltip: _enableNodeTooltip,
       tooltipConfig: ByNodeTooltipConfig(
         dismissOnTapOutside: _dismissTooltipOnTapOutside,
@@ -521,6 +648,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
         horizontalSpacing: _horizontalSpacing,
         verticalSpacing: _verticalSpacing,
         gridSpacing: _gridSpacing,
+        showEdgeArrows: _showEdgeArrows,
         canvasBackgroundColor: colors.scaffoldBg,
       ),
       expandIconConfig: ByExpandIconConfig(
@@ -653,6 +781,13 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     buffer.writeln('  rootNode: rootNode,');
     buffer.writeln('  edges: allEdges,');
     buffer.writeln('  showGrid: $_showGrid,');
+    buffer.writeln('  autoFocusOnExpand: $_autoFocusOnExpand,');
+    buffer.writeln('  initialFitToScreen: $_initialFitToScreen,');
+    buffer.writeln('  controlsConfig: const ByGraphControlsConfig(');
+    buffer.writeln('    enabled: $_showControls,');
+    buffer.writeln('    axis: $_controlsAxis,');
+    buffer.writeln('    showResetZoomButton: $_showResetZoomButton,');
+    buffer.writeln('  ),');
     buffer.writeln('  enableNodeTooltip: $_enableNodeTooltip,');
     buffer.writeln('  config: const ByGraphConfig(');
     buffer.writeln('    nodeWidth: ${_nodeWidth.toStringAsFixed(0)},');
@@ -662,6 +797,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     );
     buffer.writeln('    verticalSpacing: ${_verticalSpacing.toStringAsFixed(0)},');
     buffer.writeln('    gridSpacing: ${_gridSpacing.toStringAsFixed(0)},');
+    buffer.writeln('    showEdgeArrows: $_showEdgeArrows,');
     buffer.writeln('  ),');
     buffer.writeln('  expandIconConfig: const ByExpandIconConfig(');
     buffer.writeln('    enabled: $_expandIconEnabled,');

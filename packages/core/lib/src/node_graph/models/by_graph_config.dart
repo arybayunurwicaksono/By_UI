@@ -44,6 +44,20 @@ class ByGraphConfig {
   /// Defaults to `EdgeInsets.all(double.infinity)` for unrestricted 2D panning.
   final EdgeInsets boundaryMargin;
 
+  /// Stroke width for hierarchy Bezier edges in logical pixels. Defaults to `1.8`.
+  final double hierarchyEdgeWidth;
+
+  /// Stroke width for lateral dashed edges in logical pixels. Defaults to `1.5`.
+  final double lateralEdgeWidth;
+
+  /// Whether to render directional arrowheads at the target end of each edge.
+  ///
+  /// Defaults to `true`.
+  final bool showEdgeArrows;
+
+  /// Size of directional edge arrowheads in logical pixels. Defaults to `7.0`.
+  final double edgeArrowSize;
+
   /// Creates a [ByGraphConfig].
   const ByGraphConfig({
     this.nodeWidth = 220.0,
@@ -58,5 +72,9 @@ class ByGraphConfig {
     this.minScale = 0.25,
     this.maxScale = 2.5,
     this.boundaryMargin = const EdgeInsets.all(double.infinity),
+    this.hierarchyEdgeWidth = 1.8,
+    this.lateralEdgeWidth = 1.5,
+    this.showEdgeArrows = true,
+    this.edgeArrowSize = 7.0,
   });
 }
