@@ -390,7 +390,9 @@ class _BySidebarState extends State<BySidebar> {
   @override
   void didUpdateWidget(covariant BySidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((!widget.enableHoverExpand || widget.hideWhenCollapsed || !_canCollapse) &&
+    if ((!widget.enableHoverExpand ||
+            widget.hideWhenCollapsed ||
+            !_canCollapse) &&
         _isHoverExpanded) {
       _isHoverExpanded = false;
     }
@@ -711,493 +713,543 @@ class _BySidebarState extends State<BySidebar> {
         excluding: isFullyHidden,
         child: IgnorePointer(
           ignoring: isFullyHidden,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart:
-              widget.enableSwipeGesture ? (_) => _dragDelta = 0.0 : null,
-          onHorizontalDragUpdate: widget.enableSwipeGesture
-              ? (details) => _dragDelta += details.primaryDelta ?? 0.0
-              : null,
-          onHorizontalDragEnd:
-              widget.enableSwipeGesture ? _handleHorizontalDragEnd : null,
-          onHorizontalDragCancel:
-              widget.enableSwipeGesture ? () => _dragDelta = 0.0 : null,
-          child: MouseRegion(
-            onEnter: (_) {
-              if (canHoverExpand && !_isHoverExpanded) {
-                _setHoverExpanded(true);
-              }
-            },
-            onHover: (event) {
-              if (canHoverExpand && !_isHoverExpanded) {
-                _setHoverExpanded(true);
-              }
-              if (_cursorPosition.value != event.localPosition) {
-                _cursorPosition.value = event.localPosition;
-              }
-            },
-            onExit: (_) {
-              _cursorPosition.value = null;
-              if (_hoveredIndex != null) {
-                setState(() {
-                  _hoveredIndex = null;
-                });
-              }
-              if (_isHoverExpanded) {
-                _setHoverExpanded(false);
-              }
-            },
-            child: AnimatedContainer(
-              duration: widget.animationDuration,
-              curve: Curves.easeOutCubic,
-              width: currentWidth,
-              clipBehavior: Clip.hardEdge,
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: widget.borderRadius,
-                boxShadow:
-                    (!isFullyHidden && (_isHoverExpanded || !_effectiveCollapsed))
-                        ? [
-                            BoxShadow(
-                              color: Colors.black
-                                  .withValues(alpha: isDark ? 0.35 : 0.08),
-                              blurRadius: 16,
-                              offset: Offset(
-                                widget.position == BySidebarPosition.left
-                                    ? 4
-                                    : -4,
-                                0,
-                              ),
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart:
+                widget.enableSwipeGesture ? (_) => _dragDelta = 0.0 : null,
+            onHorizontalDragUpdate: widget.enableSwipeGesture
+                ? (details) => _dragDelta += details.primaryDelta ?? 0.0
+                : null,
+            onHorizontalDragEnd:
+                widget.enableSwipeGesture ? _handleHorizontalDragEnd : null,
+            onHorizontalDragCancel:
+                widget.enableSwipeGesture ? () => _dragDelta = 0.0 : null,
+            child: MouseRegion(
+              onEnter: (_) {
+                if (canHoverExpand && !_isHoverExpanded) {
+                  _setHoverExpanded(true);
+                }
+              },
+              onHover: (event) {
+                if (canHoverExpand && !_isHoverExpanded) {
+                  _setHoverExpanded(true);
+                }
+                if (_cursorPosition.value != event.localPosition) {
+                  _cursorPosition.value = event.localPosition;
+                }
+              },
+              onExit: (_) {
+                _cursorPosition.value = null;
+                if (_hoveredIndex != null) {
+                  setState(() {
+                    _hoveredIndex = null;
+                  });
+                }
+                if (_isHoverExpanded) {
+                  _setHoverExpanded(false);
+                }
+              },
+              child: AnimatedContainer(
+                duration: widget.animationDuration,
+                curve: Curves.easeOutCubic,
+                width: currentWidth,
+                clipBehavior: Clip.hardEdge,
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: widget.borderRadius,
+                  boxShadow: (!isFullyHidden &&
+                          (_isHoverExpanded || !_effectiveCollapsed))
+                      ? [
+                          BoxShadow(
+                            color: Colors.black
+                                .withValues(alpha: isDark ? 0.35 : 0.08),
+                            blurRadius: 16,
+                            offset: Offset(
+                              widget.position == BySidebarPosition.left
+                                  ? 4
+                                  : -4,
+                              0,
                             ),
-                          ]
-                        : null,
-                border: (!isFullyHidden && widget.borderWidth > 0)
-                    ? (widget.position == BySidebarPosition.left
-                        ? Border(
-                            right: BorderSide(
-                              color: borderCol,
-                              width: widget.borderWidth,
-                            ),
-                          )
-                        : Border(
-                            left: BorderSide(
-                              color: borderCol,
-                              width: widget.borderWidth,
-                            ),
-                          ))
-                    : null,
-              ),
-              child: _wrapForFullHide(
-                Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // 1. Spotlight Ambient Spill Layer
-              if (widget.enableSpotlightSpill)
-                Positioned.fill(
-                  child: ValueListenableBuilder<Offset?>(
-                    valueListenable: _cursorPosition,
-                    builder: (context, pos, _) {
-                      if (pos == null) return const SizedBox.shrink();
-                      return CustomPaint(
-                        painter: _SidebarSpotlightPainter(
-                          cursorPosition: pos,
-                          color: effectiveSpotlightColor.withValues(
-                            alpha: effectiveSpotlightAlpha,
                           ),
-                          radius: widget.spotlightRadius,
-                        ),
-                      );
-                    },
-                  ),
+                        ]
+                      : null,
+                  border: (!isFullyHidden && widget.borderWidth > 0)
+                      ? (widget.position == BySidebarPosition.left
+                          ? Border(
+                              right: BorderSide(
+                                color: borderCol,
+                                width: widget.borderWidth,
+                              ),
+                            )
+                          : Border(
+                              left: BorderSide(
+                                color: borderCol,
+                                width: widget.borderWidth,
+                              ),
+                            ))
+                      : null,
                 ),
-
-              // 2. Main Content (Header, Items, Bottom Toggle, Footer)
-              Column(
-                children: [
-                  // Header Slot
-                  if (headerWidget != null) headerWidget,
-
-                  // Items List or Custom Content
-                  Expanded(
-                    child: widget.child ??
-                        ListView.separated(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 12,
-                      ),
-                      itemCount: widget.items.length,
-                      separatorBuilder: (context, index) {
-                        if (widget.items[index].isDivider) {
-                          return const SizedBox(height: 4);
-                        }
-                        return SizedBox(height: widget.itemSpacing);
-                      },
-                      itemBuilder: (context, index) {
-                        final item = widget.items[index];
-
-                        if (item.isDivider) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8.0),
-                            child: Divider(
-                              color: borderCol,
-                              height: 1,
-                              thickness: 1,
-                            ),
-                          );
-                        }
-
-                        if (item.isSectionHeader) {
-                          return AnimatedCrossFade(
-                            duration: const Duration(milliseconds: 180),
-                            crossFadeState: _effectiveCollapsed
-                                ? CrossFadeState.showFirst
-                                : CrossFadeState.showSecond,
-                            firstChild: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 8.0),
-                              child: Center(
-                                child: Container(
-                                  width: 18,
-                                  height: 2,
-                                  decoration: BoxDecoration(
-                                    color: borderCol.withValues(alpha: 0.6),
-                                    borderRadius: BorderRadius.circular(1),
+                child: _wrapForFullHide(
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // 1. Spotlight Ambient Spill Layer
+                      if (widget.enableSpotlightSpill)
+                        Positioned.fill(
+                          child: ValueListenableBuilder<Offset?>(
+                            valueListenable: _cursorPosition,
+                            builder: (context, pos, _) {
+                              if (pos == null) return const SizedBox.shrink();
+                              return CustomPaint(
+                                painter: _SidebarSpotlightPainter(
+                                  cursorPosition: pos,
+                                  color: effectiveSpotlightColor.withValues(
+                                    alpha: effectiveSpotlightAlpha,
                                   ),
+                                  radius: widget.spotlightRadius,
                                 ),
-                              ),
-                            ),
-                            secondChild: Padding(
-                              padding: const EdgeInsets.only(
-                                top: 14.0,
-                                bottom: 6.0,
-                                left: 12.0,
-                                right: 12.0,
-                              ),
-                              child: Text(
-                                item.label.toUpperCase(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: widget.sectionTextStyle ??
-                                    TextStyle(
-                                      color: isBgLight
-                                          ? const Color(0xFF64748B)
-                                          : const Color(0xFF94A3B8),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.1,
-                                    ),
-                              ),
-                            ),
-                          );
-                        }
+                              );
+                            },
+                          ),
+                        ),
 
-                        final isSelected = widget.selectedIndex == index;
-                        final isHovered = _hoveredIndex == index;
-                        final itemActiveColor = item.activeColor ?? activeCol;
+                      // 2. Main Content (Header, Items, Bottom Toggle, Footer)
+                      Column(
+                        children: [
+                          // Header Slot
+                          if (headerWidget != null) headerWidget,
 
-                        final Color selectedBg;
-                        final Border selectedBorder;
-                        switch (widget.indicatorStyle) {
-                          case BySidebarIndicatorStyle.leadingBar:
-                            selectedBg = widget.selectedItemBackgroundColor ??
-                                itemActiveColor.withValues(
-                                  alpha: isBgLight ? 0.06 : 0.10,
-                                );
-                            selectedBorder = Border.all(
-                              color: Colors.transparent,
-                              width: 1.0,
-                            );
-                            break;
-                          case BySidebarIndicatorStyle.outline:
-                            selectedBg = widget.selectedItemBackgroundColor ??
-                                Colors.transparent;
-                            selectedBorder = Border.all(
-                              color: itemActiveColor,
-                              width: 1.2,
-                            );
-                            break;
-                          case BySidebarIndicatorStyle.fill:
-                            selectedBg = widget.selectedItemBackgroundColor ??
-                                itemActiveColor.withValues(
-                                  alpha: isBgLight ? 0.12 : 0.18,
-                                );
-                            selectedBorder = Border.all(
-                              color: isSelected
-                                  ? itemActiveColor.withValues(alpha: 0.5)
-                                  : Colors.transparent,
-                              width: 1.0,
-                            );
-                            break;
-                        }
+                          // Items List or Custom Content
+                          Expanded(
+                            child: widget.child ??
+                                ListView.separated(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 12,
+                                  ),
+                                  itemCount: widget.items.length,
+                                  separatorBuilder: (context, index) {
+                                    if (widget.items[index].isDivider) {
+                                      return const SizedBox(height: 4);
+                                    }
+                                    return SizedBox(height: widget.itemSpacing);
+                                  },
+                                  itemBuilder: (context, index) {
+                                    final item = widget.items[index];
 
-                        final hoverBg = widget.hoverItemBackgroundColor ??
-                            itemActiveColor.withValues(
-                              alpha: isBgLight ? 0.05 : 0.08,
-                            );
+                                    if (item.isDivider) {
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 8.0),
+                                        child: Divider(
+                                          color: borderCol,
+                                          height: 1,
+                                          thickness: 1,
+                                        ),
+                                      );
+                                    }
 
-                        final effectiveSelectedTextColor =
-                            widget.selectedTextColor ??
-                                (isBgLight
-                                    ? const Color(0xFF0F172A)
-                                    : Colors.white);
-                        final effectiveUnselectedTextColor =
-                            widget.unselectedTextColor ??
-                                (isBgLight
-                                    ? const Color(0xFF334155)
-                                    : const Color(0xFFCBD5E1));
-
-                        final effectiveSelectedIconColor =
-                            widget.selectedIconColor ?? itemActiveColor;
-                        final effectiveUnselectedIconColor =
-                            widget.unselectedIconColor ??
-                                (isBgLight
-                                    ? const Color(0xFF64748B)
-                                    : const Color(0xFF94A3B8));
-
-                        final itemIconColor = isSelected
-                            ? effectiveSelectedIconColor
-                            : effectiveUnselectedIconColor;
-
-                        final badgeBackground = item.badgeColor ??
-                            widget.badgeColor ??
-                            itemActiveColor.withValues(alpha: 0.2);
-                        final badgeForeground = item.badgeTextColor ??
-                            widget.badgeTextColor ??
-                            itemActiveColor;
-
-                        final double hPad = 12.5;
-
-                        final itemRow = Row(
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: Center(
-                                child: item.customIcon ??
-                                    Icon(
-                                      item.icon,
-                                      size: 20,
-                                      color: itemIconColor,
-                                    ),
-                              ),
-                            ),
-                            if (!_effectiveCollapsed)
-                              Expanded(
-                                child: SizedBox(
-                                  height: 24,
-                                  child: ClipRect(
-                                    child: OverflowBox(
-                                      alignment: Alignment.centerLeft,
-                                      minWidth: 0,
-                                      maxWidth: (widget.expandedWidth)
-                                          .clamp(240.0, 500.0),
-                                      minHeight: 0,
-                                      maxHeight: 24,
-                                      child: SizedBox(
-                                        width: (widget.expandedWidth)
-                                            .clamp(240.0, 500.0),
-                                        height: 24,
-                                        child: AnimatedOpacity(
-                                          duration:
-                                              const Duration(milliseconds: 200),
-                                          curve: Curves.easeInOut,
-                                          opacity:
-                                              _effectiveCollapsed ? 0.0 : 1.0,
-                                          child: Row(
-                                            children: [
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Text(
-                                                  item.label,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  softWrap: false,
-                                                  style: TextStyle(
-                                                    color: isSelected
-                                                        ? effectiveSelectedTextColor
-                                                        : effectiveUnselectedTextColor,
-                                                    fontSize: 13,
-                                                    fontWeight: isSelected
-                                                        ? FontWeight.w700
-                                                        : FontWeight.w500,
-                                                  ),
-                                                ),
+                                    if (item.isSectionHeader) {
+                                      return AnimatedCrossFade(
+                                        duration:
+                                            const Duration(milliseconds: 180),
+                                        crossFadeState: _effectiveCollapsed
+                                            ? CrossFadeState.showFirst
+                                            : CrossFadeState.showSecond,
+                                        firstChild: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 8.0),
+                                          child: Center(
+                                            child: Container(
+                                              width: 18,
+                                              height: 2,
+                                              decoration: BoxDecoration(
+                                                color: borderCol.withValues(
+                                                    alpha: 0.6),
+                                                borderRadius:
+                                                    BorderRadius.circular(1),
                                               ),
-                                              if (item.badge != null) ...[
-                                                const SizedBox(width: 6),
-                                                Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 2,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: badgeBackground,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            6),
-                                                  ),
-                                                  child: Text(
-                                                    item.badge!,
-                                                    style: TextStyle(
-                                                      color: badgeForeground,
-                                                      fontSize: 10,
-                                                      fontWeight:
-                                                          FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        secondChild: Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 14.0,
+                                            bottom: 6.0,
+                                            left: 12.0,
+                                            right: 12.0,
+                                          ),
+                                          child: Text(
+                                            item.label.toUpperCase(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: widget.sectionTextStyle ??
+                                                TextStyle(
+                                                  color: isBgLight
+                                                      ? const Color(0xFF64748B)
+                                                      : const Color(0xFF94A3B8),
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w700,
+                                                  letterSpacing: 1.1,
+                                                ),
+                                          ),
+                                        ),
+                                      );
+                                    }
+
+                                    final isSelected =
+                                        widget.selectedIndex == index;
+                                    final isHovered = _hoveredIndex == index;
+                                    final itemActiveColor =
+                                        item.activeColor ?? activeCol;
+
+                                    final Color selectedBg;
+                                    final Border selectedBorder;
+                                    switch (widget.indicatorStyle) {
+                                      case BySidebarIndicatorStyle.leadingBar:
+                                        selectedBg = widget
+                                                .selectedItemBackgroundColor ??
+                                            itemActiveColor.withValues(
+                                              alpha: isBgLight ? 0.06 : 0.10,
+                                            );
+                                        selectedBorder = Border.all(
+                                          color: Colors.transparent,
+                                          width: 1.0,
+                                        );
+                                        break;
+                                      case BySidebarIndicatorStyle.outline:
+                                        selectedBg = widget
+                                                .selectedItemBackgroundColor ??
+                                            Colors.transparent;
+                                        selectedBorder = Border.all(
+                                          color: itemActiveColor,
+                                          width: 1.2,
+                                        );
+                                        break;
+                                      case BySidebarIndicatorStyle.fill:
+                                        selectedBg = widget
+                                                .selectedItemBackgroundColor ??
+                                            itemActiveColor.withValues(
+                                              alpha: isBgLight ? 0.12 : 0.18,
+                                            );
+                                        selectedBorder = Border.all(
+                                          color: isSelected
+                                              ? itemActiveColor.withValues(
+                                                  alpha: 0.5)
+                                              : Colors.transparent,
+                                          width: 1.0,
+                                        );
+                                        break;
+                                    }
+
+                                    final hoverBg =
+                                        widget.hoverItemBackgroundColor ??
+                                            itemActiveColor.withValues(
+                                              alpha: isBgLight ? 0.05 : 0.08,
+                                            );
+
+                                    final effectiveSelectedTextColor =
+                                        widget.selectedTextColor ??
+                                            (isBgLight
+                                                ? const Color(0xFF0F172A)
+                                                : Colors.white);
+                                    final effectiveUnselectedTextColor =
+                                        widget.unselectedTextColor ??
+                                            (isBgLight
+                                                ? const Color(0xFF334155)
+                                                : const Color(0xFFCBD5E1));
+
+                                    final effectiveSelectedIconColor =
+                                        widget.selectedIconColor ??
+                                            itemActiveColor;
+                                    final effectiveUnselectedIconColor =
+                                        widget.unselectedIconColor ??
+                                            (isBgLight
+                                                ? const Color(0xFF64748B)
+                                                : const Color(0xFF94A3B8));
+
+                                    final itemIconColor = isSelected
+                                        ? effectiveSelectedIconColor
+                                        : effectiveUnselectedIconColor;
+
+                                    final badgeBackground = item.badgeColor ??
+                                        widget.badgeColor ??
+                                        itemActiveColor.withValues(alpha: 0.2);
+                                    final badgeForeground =
+                                        item.badgeTextColor ??
+                                            widget.badgeTextColor ??
+                                            itemActiveColor;
+
+                                    final double hPad = 12.5;
+
+                                    final itemRow = Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.start,
+                                      children: [
+                                        SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: Center(
+                                            child: item.customIcon ??
+                                                Icon(
+                                                  item.icon,
+                                                  size: 20,
+                                                  color: itemIconColor,
+                                                ),
+                                          ),
+                                        ),
+                                        if (!_effectiveCollapsed)
+                                          Expanded(
+                                            child: SizedBox(
+                                              height: 24,
+                                              child: ClipRect(
+                                                child: OverflowBox(
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  minWidth: 0,
+                                                  maxWidth:
+                                                      (widget.expandedWidth)
+                                                          .clamp(240.0, 500.0),
+                                                  minHeight: 0,
+                                                  maxHeight: 24,
+                                                  child: SizedBox(
+                                                    width: (widget
+                                                            .expandedWidth)
+                                                        .clamp(240.0, 500.0),
+                                                    height: 24,
+                                                    child: AnimatedOpacity(
+                                                      duration: const Duration(
+                                                          milliseconds: 200),
+                                                      curve: Curves.easeInOut,
+                                                      opacity:
+                                                          _effectiveCollapsed
+                                                              ? 0.0
+                                                              : 1.0,
+                                                      child: Row(
+                                                        children: [
+                                                          const SizedBox(
+                                                              width: 12),
+                                                          Expanded(
+                                                            child: Text(
+                                                              item.label,
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              softWrap: false,
+                                                              style: TextStyle(
+                                                                color: isSelected
+                                                                    ? effectiveSelectedTextColor
+                                                                    : effectiveUnselectedTextColor,
+                                                                fontSize: 13,
+                                                                fontWeight: isSelected
+                                                                    ? FontWeight
+                                                                        .w700
+                                                                    : FontWeight
+                                                                        .w500,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          if (item.badge !=
+                                                              null) ...[
+                                                            const SizedBox(
+                                                                width: 6),
+                                                            Container(
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .symmetric(
+                                                                horizontal: 6,
+                                                                vertical: 2,
+                                                              ),
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                color:
+                                                                    badgeBackground,
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            6),
+                                                              ),
+                                                              child: Text(
+                                                                item.badge!,
+                                                                style:
+                                                                    TextStyle(
+                                                                  color:
+                                                                      badgeForeground,
+                                                                  fontSize: 10,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                          if (item.trailing !=
+                                                              null) ...[
+                                                            const SizedBox(
+                                                                width: 6),
+                                                            item.trailing!,
+                                                          ],
+                                                        ],
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
-                                              ],
-                                              if (item.trailing != null) ...[
-                                                const SizedBox(width: 6),
-                                                item.trailing!,
-                                              ],
-                                            ],
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-
-                        final itemContainer = AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          clipBehavior: Clip.hardEdge,
-                          padding: widget.itemPadding ??
-                              EdgeInsets.symmetric(
-                                horizontal: hPad,
-                                vertical: 10,
-                              ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? selectedBg
-                                : (isHovered ? hoverBg : Colors.transparent),
-                            borderRadius: widget.itemBorderRadius,
-                            border: isSelected
-                                ? selectedBorder
-                                : Border.all(
-                                    color: Colors.transparent,
-                                    width: 1.0,
-                                  ),
-                          ),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              itemRow,
-                              if (isSelected &&
-                                  widget.indicatorStyle ==
-                                      BySidebarIndicatorStyle.leadingBar)
-                                Positioned(
-                                  top: 4,
-                                  bottom: 4,
-                                  left:
-                                      widget.position == BySidebarPosition.left
-                                          ? 0
-                                          : null,
-                                  right:
-                                      widget.position == BySidebarPosition.right
-                                          ? 0
-                                          : null,
-                                  width: widget.leadingBarWidth,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: itemActiveColor,
-                                      borderRadius: BorderRadius.circular(
-                                        widget.leadingBarWidth / 2,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: itemActiveColor.withValues(
-                                              alpha: 0.4),
-                                          blurRadius: 4,
-                                        ),
                                       ],
-                                    ),
-                                  ),
+                                    );
+
+                                    final itemContainer = AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      clipBehavior: Clip.hardEdge,
+                                      padding: widget.itemPadding ??
+                                          EdgeInsets.symmetric(
+                                            horizontal: hPad,
+                                            vertical: 10,
+                                          ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? selectedBg
+                                            : (isHovered
+                                                ? hoverBg
+                                                : Colors.transparent),
+                                        borderRadius: widget.itemBorderRadius,
+                                        border: isSelected
+                                            ? selectedBorder
+                                            : Border.all(
+                                                color: Colors.transparent,
+                                                width: 1.0,
+                                              ),
+                                      ),
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          itemRow,
+                                          if (isSelected &&
+                                              widget.indicatorStyle ==
+                                                  BySidebarIndicatorStyle
+                                                      .leadingBar)
+                                            Positioned(
+                                              top: 4,
+                                              bottom: 4,
+                                              left: widget.position ==
+                                                      BySidebarPosition.left
+                                                  ? 0
+                                                  : null,
+                                              right: widget.position ==
+                                                      BySidebarPosition.right
+                                                  ? 0
+                                                  : null,
+                                              width: widget.leadingBarWidth,
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  color: itemActiveColor,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                    widget.leadingBarWidth / 2,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: itemActiveColor
+                                                          .withValues(
+                                                              alpha: 0.4),
+                                                      blurRadius: 4,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    );
+
+                                    Widget finalItemWidget = itemContainer;
+                                    if (_effectiveCollapsed &&
+                                        item.label.isNotEmpty) {
+                                      finalItemWidget = Tooltip(
+                                        message: item.label,
+                                        waitDuration:
+                                            const Duration(milliseconds: 300),
+                                        child: itemContainer,
+                                      );
+                                    }
+
+                                    return MouseRegion(
+                                      onEnter: (_) =>
+                                          setState(() => _hoveredIndex = index),
+                                      onExit: (_) =>
+                                          setState(() => _hoveredIndex = null),
+                                      child: Opacity(
+                                        opacity: item.enabled ? 1.0 : 0.38,
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: (item.enabled &&
+                                                  widget.onItemSelected != null)
+                                              ? () =>
+                                                  widget.onItemSelected!(index)
+                                              : null,
+                                          child: finalItemWidget,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
-                            ],
                           ),
-                        );
 
-                        Widget finalItemWidget = itemContainer;
-                        if (_effectiveCollapsed && item.label.isNotEmpty) {
-                          finalItemWidget = Tooltip(
-                            message: item.label,
-                            waitDuration: const Duration(milliseconds: 300),
-                            child: itemContainer,
-                          );
-                        }
-
-                        return MouseRegion(
-                          onEnter: (_) => setState(() => _hoveredIndex = index),
-                          onExit: (_) => setState(() => _hoveredIndex = null),
-                          child: Opacity(
-                            opacity: item.enabled ? 1.0 : 0.38,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: (item.enabled &&
-                                      widget.onItemSelected != null)
-                                  ? () => widget.onItemSelected!(index)
-                                  : null,
-                              child: finalItemWidget,
+                          // Bottom Toggle Tile
+                          if (showBottomToggle)
+                            _buildBottomToggleTile(
+                              isBgLight: isBgLight,
+                              borderCol: borderCol,
+                              activeCol: activeCol,
+                              unselectedTextColor: defaultUnselectedTextColor,
+                              unselectedIconColor: defaultUnselectedIconColor,
                             ),
+
+                          // Footer Slot
+                          if (widget.footer != null) widget.footer!,
+                        ],
+                      ),
+
+                      // 3. Trailing Cursor Proximity Illuminated Border
+                      if (widget.enableCursorBorderTracking)
+                        Positioned(
+                          top: 0,
+                          bottom: 0,
+                          left: widget.position == BySidebarPosition.right
+                              ? 0
+                              : null,
+                          right: widget.position == BySidebarPosition.left
+                              ? 0
+                              : null,
+                          width: widget.cursorBorderWidth,
+                          child: ValueListenableBuilder<Offset?>(
+                            valueListenable: _cursorPosition,
+                            builder: (context, cursor, _) {
+                              if (cursor == null)
+                                return const SizedBox.shrink();
+                              return CustomPaint(
+                                painter: _SidebarTrailingBorderPainter(
+                                  cursorY: cursor.dy,
+                                  color: effectiveCursorBorderColor,
+                                  glowHeight: widget.cursorBorderGlowHeight,
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  // Bottom Toggle Tile
-                  if (showBottomToggle)
-                    _buildBottomToggleTile(
-                      isBgLight: isBgLight,
-                      borderCol: borderCol,
-                      activeCol: activeCol,
-                      unselectedTextColor: defaultUnselectedTextColor,
-                      unselectedIconColor: defaultUnselectedIconColor,
-                    ),
-
-                  // Footer Slot
-                  if (widget.footer != null) widget.footer!,
-                ],
-              ),
-
-              // 3. Trailing Cursor Proximity Illuminated Border
-              if (widget.enableCursorBorderTracking)
-                Positioned(
-                  top: 0,
-                  bottom: 0,
-                  left: widget.position == BySidebarPosition.right ? 0 : null,
-                  right: widget.position == BySidebarPosition.left ? 0 : null,
-                  width: widget.cursorBorderWidth,
-                  child: ValueListenableBuilder<Offset?>(
-                    valueListenable: _cursorPosition,
-                    builder: (context, cursor, _) {
-                      if (cursor == null) return const SizedBox.shrink();
-                      return CustomPaint(
-                        painter: _SidebarTrailingBorderPainter(
-                          cursorY: cursor.dy,
-                          color: effectiveCursorBorderColor,
-                          glowHeight: widget.cursorBorderGlowHeight,
                         ),
-                      );
-                    },
+                    ],
                   ),
                 ),
-            ],
-          ),
               ),
+            ),
+          ),
         ),
       ),
-    ),
-  ),
-  ),
-);
+    );
   }
 
   Widget _wrapForFullHide(Widget content) {

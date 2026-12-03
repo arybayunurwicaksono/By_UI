@@ -1,0 +1,280 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../models/by_edge.dart';
+import '../models/by_graph_config.dart';
+
+/// Paints hierarchy Bezier curves (with arrowheads and optional labels)
+/// and dashed lateral connections between active nodes in [ByNodeGraph].
+class ByEdgePainter extends CustomPainter {
+  /// List of edges to render when both endpoints are visible.
+  final List<ByEdge> edges;
+
+  /// Current target positions keyed by node ID.
+  final Map<String, Offset> nodePositions;
+
+  /// Previous positions keyed by node ID for smooth transition interpolation.
+  final Map<String, Offset> previousPositions;
+
+  /// Interpolation progress from `0.0` to `1.0`.
+  final double animationProgress;
+
+  /// Graph layout geometry configuration.
+  final ByGraphConfig config;
+
+  /// Color for hierarchy edge strokes and arrowheads.
+  final Color hierarchyColor;
+
+  /// Color for dashed lateral edge strokes.
+  final Color lateralColor;
+
+  /// Background fill color for edge label pills.
+  final Color labelBackgroundColor;
+
+  /// Text color for edge labels.
+  final Color labelTextColor;
+
+  /// Border color for edge label pills.
+  final Color labelBorderColor;
+
+  /// Creates a [ByEdgePainter].
+  const ByEdgePainter({
+    required this.edges,
+    required this.nodePositions,
+    required this.previousPositions,
+    required this.animationProgress,
+    required this.config,
+    required this.hierarchyColor,
+    required this.lateralColor,
+    required this.labelBackgroundColor,
+    required this.labelTextColor,
+    required this.labelBorderColor,
+  });
+
+  Offset? _interpolatedPosition(String id) {
+    final target = nodePositions[id];
+    if (target == null) return null;
+    final prev = previousPositions[id];
+    if (prev == null || animationProgress >= 1.0) return target;
+    return Offset.lerp(prev, target, animationProgress) ?? target;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final hierarchyPaint = Paint()
+      ..color = hierarchyColor
+      ..strokeWidth = 1.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final arrowPaint = Paint()
+      ..color = hierarchyColor
+      ..style = PaintingStyle.fill;
+
+    final lateralPaint = Paint()
+      ..color = lateralColor
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    for (final edge in edges) {
+      final sourcePos = _interpolatedPosition(edge.sourceId);
+      final targetPos = _interpolatedPosition(edge.targetId);
+      if (sourcePos == null || targetPos == null) continue;
+
+      if (edge.type == ByEdgeType.hierarchy) {
+        _drawHierarchyEdge(
+          canvas: canvas,
+          sourcePos: sourcePos,
+          targetPos: targetPos,
+          label: edge.label,
+          strokePaint: hierarchyPaint,
+          arrowPaint: arrowPaint,
+        );
+      } else {
+        _drawLateralEdge(
+          canvas: canvas,
+          sourcePos: sourcePos,
+          targetPos: targetPos,
+          label: edge.label,
+          strokePaint: lateralPaint,
+        );
+      }
+    }
+  }
+
+  void _drawHierarchyEdge({
+    required Canvas canvas,
+    required Offset sourcePos,
+    required Offset targetPos,
+    required String? label,
+    required Paint strokePaint,
+    required Paint arrowPaint,
+  }) {
+    final start = Offset(
+      sourcePos.dx + config.nodeWidth,
+      sourcePos.dy + (config.nodeHeight / 2),
+    );
+    final end = Offset(
+      targetPos.dx,
+      targetPos.dy + (config.nodeHeight / 2),
+    );
+
+    final dx = (end.dx - start.dx).abs() * 0.5;
+    final ctrl1 = Offset(start.dx + dx, start.dy);
+    final ctrl2 = Offset(end.dx - dx, end.dy);
+
+    final path = Path()
+      ..moveTo(start.dx, start.dy)
+      ..cubicTo(ctrl1.dx, ctrl1.dy, ctrl2.dx, ctrl2.dy, end.dx, end.dy);
+
+    canvas.drawPath(path, strokePaint);
+    _drawArrowHead(canvas, ctrl2, end, arrowPaint);
+
+    if (label != null && label.isNotEmpty) {
+      final mid = _cubicBezierPoint(0.5, start, ctrl1, ctrl2, end);
+      _drawLabelPill(canvas, mid, label);
+    }
+  }
+
+  void _drawLateralEdge({
+    required Canvas canvas,
+    required Offset sourcePos,
+    required Offset targetPos,
+    required String? label,
+    required Paint strokePaint,
+  }) {
+    final bool sourceAbove = sourcePos.dy <= targetPos.dy;
+    final start = Offset(
+      sourcePos.dx + (config.nodeWidth / 2),
+      sourceAbove ? sourcePos.dy + config.nodeHeight : sourcePos.dy,
+    );
+    final end = Offset(
+      targetPos.dx + (config.nodeWidth / 2),
+      sourceAbove ? targetPos.dy : targetPos.dy + config.nodeHeight,
+    );
+
+    const double dashLength = 5.0;
+    const double gapLength = 4.0;
+    final totalVector = end - start;
+    final distance = totalVector.distance;
+    if (distance <= 0) return;
+
+    final direction = totalVector / distance;
+    double covered = 0;
+    while (covered < distance) {
+      final segEnd = math.min(covered + dashLength, distance);
+      canvas.drawLine(
+        start + (direction * covered),
+        start + (direction * segEnd),
+        strokePaint,
+      );
+      covered += dashLength + gapLength;
+    }
+
+    if (label != null && label.isNotEmpty) {
+      final mid = Offset.lerp(start, end, 0.5)!;
+      _drawLabelPill(canvas, mid, label);
+    }
+  }
+
+  void _drawArrowHead(
+    Canvas canvas,
+    Offset from,
+    Offset tip,
+    Paint paint,
+  ) {
+    final angle = math.atan2(tip.dy - from.dy, tip.dx - from.dx);
+    const double arrowSize = 7.0;
+    const double arrowAngle = math.pi / 6;
+
+    final p1 = Offset(
+      tip.dx - arrowSize * math.cos(angle - arrowAngle),
+      tip.dy - arrowSize * math.sin(angle - arrowAngle),
+    );
+    final p2 = Offset(
+      tip.dx - arrowSize * math.cos(angle + arrowAngle),
+      tip.dy - arrowSize * math.sin(angle + arrowAngle),
+    );
+
+    final path = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(p1.dx, p1.dy)
+      ..lineTo(p2.dx, p2.dy)
+      ..close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  Offset _cubicBezierPoint(
+    double t,
+    Offset p0,
+    Offset p1,
+    Offset p2,
+    Offset p3,
+  ) {
+    final u = 1.0 - t;
+    final tt = t * t;
+    final uu = u * u;
+    final uuu = uu * u;
+    final ttt = tt * t;
+
+    return (p0 * uuu) + (p1 * (3 * uu * t)) + (p2 * (3 * u * tt)) + (p3 * ttt);
+  }
+
+  void _drawLabelPill(Canvas canvas, Offset center, String text) {
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: labelTextColor,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: center,
+        width: textPainter.width + 12,
+        height: textPainter.height + 6,
+      ),
+      const Radius.circular(8),
+    );
+
+    canvas.drawRRect(
+      rect,
+      Paint()..color = labelBackgroundColor,
+    );
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..color = labelBorderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    textPainter.paint(
+      canvas,
+      Offset(
+        center.dx - (textPainter.width / 2),
+        center.dy - (textPainter.height / 2),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant ByEdgePainter oldDelegate) {
+    return oldDelegate.edges != edges ||
+        oldDelegate.nodePositions != nodePositions ||
+        oldDelegate.previousPositions != previousPositions ||
+        oldDelegate.animationProgress != animationProgress ||
+        oldDelegate.config != config ||
+        oldDelegate.hierarchyColor != hierarchyColor ||
+        oldDelegate.lateralColor != lateralColor ||
+        oldDelegate.labelBackgroundColor != labelBackgroundColor ||
+        oldDelegate.labelTextColor != labelTextColor ||
+        oldDelegate.labelBorderColor != labelBorderColor;
+  }
+}

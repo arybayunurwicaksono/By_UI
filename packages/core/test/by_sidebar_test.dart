@@ -506,7 +506,8 @@ void main() {
                           onPressed: () {
                             setState(() => collapsed = !collapsed);
                           },
-                          child: Text(collapsed ? 'Open Sidebar' : 'Close Sidebar'),
+                          child: Text(
+                              collapsed ? 'Open Sidebar' : 'Close Sidebar'),
                         ),
                       ),
                     ),

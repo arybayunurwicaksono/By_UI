@@ -5,6 +5,22 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.0
+
+### Added
+* **ByNodeGraph (`ByNodeGraph`, `ByNodeGraphController`, `ByLayoutEngine`)**:
+  * Interactive, collision-free horizontal expandable node graph with infinite 2D pan/zoom (`InteractiveViewer`) and viewport-synced square grid background (`showGrid`).
+  * Automatic subtree layout and smooth `AnimatedPositioned` repositioning when expanding or collapsing branches (`ByLayoutEngine`, `ByGraphConfig`).
+  * Hierarchy Bezier edges and lateral dashed edges with optional label pills (`ByEdge`, `ByEdgeType`).
+  * Corner expand/collapse button with one-shot pop and radar pulse animation (`ByExpandPulseButton`, `ByExpandIconConfig`).
+  * Rotating `ByDynamicBorderLayer` loading scheme on the expand button (`loadingPulseColors`, `loadingPulseGradient`, `loadingBorderWidth`, `loadingPulseDuration`, `enableLoadingPulseGlow`, `loadingPulseConfig`) triggered by `onBeforeExpand`, `onExpandRequest`, or per-node `ByNode.isLoading`.
+  * Optional custom anchored node-tap tooltips (`enableNodeTooltip`, `nodeTooltipBuilder`, `ByNodeTooltipConfig`).
+  * Programmatic camera and tree control via `ByNodeGraphController` (`focusOnNode`, `resetZoom`, `expandAll`, `collapseAll`, `dismissTooltip`).
+
+### Fixed
+* **ByNodeGraph**:
+  * Expanded node hit-test bounds in `_buildNodeItem` so tapping anywhere on the overflowing corner expand/collapse button container reliably triggers expand/collapse.
+
 ## 0.1.9
 
 ### Added

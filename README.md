@@ -15,45 +15,25 @@ A modern, highly customizable Flutter UI component library featuring dynamic bor
 
 ## 🎬 Preview
 
-### Dynamic Border Beam & State Transitions (`ByButton`)
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_button.gif" width="700" alt="ByButton Dynamic Perimeter Pulse & State Transition" />
-</p>
-
-### Sequential Scroll-Driven Animations (`BySequence`)
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_sequence.gif" width="700" alt="BySequence Scroll Reveal and Scrubbing" />
-</p>
-
-### Dynamic Floating AppBar with Sensor & Cursor Parallax (`ByAppBar`)
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_appbar.gif" width="700" alt="ByAppBar Dynamic Floating & Sensor Parallax" />
-</p>
+### Interactive Controls & Scroll Motion
+| Dynamic Border (`ByButton`) | Scroll Reveal (`BySequence`) | Floating AppBar (`ByAppBar`) |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_button.gif" width="210" alt="ByButton Dynamic Perimeter Pulse & State Transition" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_sequence.gif" width="210" alt="BySequence Scroll Reveal and Scrubbing" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_appbar.gif" width="210" alt="ByAppBar Dynamic Floating & Sensor Parallax" /> |
 
 ### Cards, Notifications & Dialogs
 | Dynamic Motion Card | Stacked Cards | Drag / Tap to Dialog | Standalone Modal Dialog |
 | :---: | :---: | :---: | :---: |
 | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_card.gif" width="210" alt="ByCard Dynamic Motion" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_toast_stacked.gif" width="210" alt="ByToast Stacked Cards" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_toast_drag.gif" width="210" alt="ByToast Drag to Expand into Dialog" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_dialog.gif" width="210" alt="ByDialog Standalone Alert and Confirm" /> |
 
-### Segmented Tab Bar with Liquid Morphing & Dynamic Border (`ByTabBar`)
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_tab_bar.gif" width="700" alt="ByTabBar Fluid Sliding and Liquid Morphing" />
-</p>
+### Navigation & Layout
+| Segmented Tabs (`ByTabBar`) | Floating Dock (`ByBottomNav`) | Vertical Sidebar (`BySidebar`) |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_tab_bar.gif" width="210" alt="ByTabBar Fluid Sliding and Liquid Morphing" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_bottom_nav.gif" width="210" alt="ByBottomNav Floating Dock and Dynamic Border Pulse" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_sidebar.gif" width="210" alt="BySidebar Responsive Vertical Sidebar" /> |
 
-### Floating Frosted Dock with Selection Pulse (`ByBottomNav`)
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_bottom_nav.gif" width="700" alt="ByBottomNav Floating Dock and Dynamic Border Pulse" />
-</p>
-
-### Responsive Vertical Sidebar & Overlay Drawer (`BySidebar`)
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_sidebar.gif" width="700" alt="BySidebar Responsive Vertical Sidebar" />
-</p>
-
-### Automated Skeleton Generator & Gradient Shimmer (`ByAutoShimmer`)
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_auto_shimmer.gif" width="700" alt="ByAutoShimmer Automated Skeleton Layout" />
-</p>
+### Skeletons, Tooltips & Node Graphs
+| Auto Skeleton (`ByAutoShimmer`) | Contextual Tooltip (`ByTooltip`) | Node Graph (`ByNodeGraph`) |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_auto_shimmer.gif" width="210" alt="ByAutoShimmer Automated Skeleton Layout" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_tooltip.gif" width="210" alt="ByTooltip Contextual Hover and Tap Popover" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_node_graph.png" width="210" alt="ByNodeGraph Interactive Expandable Node Graph" /> |
 
 ---
 

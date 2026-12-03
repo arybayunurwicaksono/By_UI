@@ -56,7 +56,7 @@ class ByDrawer extends StatelessWidget {
                       children: [
                         // Active Components Section
                         _buildSectionHeader(
-                          'AVAILABLE COMPONENTS (11)',
+                          'AVAILABLE COMPONENTS (12)',
                           colors,
                         ),
                         const SizedBox(height: 8),
@@ -189,10 +189,22 @@ class ByDrawer extends StatelessWidget {
                               activeComponent == 'ByTooltip' ||
                               activeComponent == 'ByHoverCard' ||
                               activeComponent == 'ByPopover',
+                          badgeText: 'Ready',
+                          badgeColor: AppColors.success,
+                          colors: colors,
+                          onTap: () => _handleSelect(context, 'ByTooltip'),
+                        ),
+                        const SizedBox(height: 6),
+
+                        _buildDrawerItem(
+                          title: 'ByNodeGraph',
+                          subtitle: 'Infinite 2D expandable node graph',
+                          icon: Icons.account_tree_rounded,
+                          isActive: activeComponent == 'ByNodeGraph',
                           badgeText: 'New',
                           badgeColor: AppColors.cyanAccent,
                           colors: colors,
-                          onTap: () => _handleSelect(context, 'ByTooltip'),
+                          onTap: () => _handleSelect(context, 'ByNodeGraph'),
                         ),
 
                         const SizedBox(height: 18),

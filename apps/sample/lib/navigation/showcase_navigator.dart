@@ -5,6 +5,7 @@ import '../screens/bottom_nav_showcase_screen.dart';
 import '../screens/button_showcase_screen.dart';
 import '../screens/card_showcase_screen.dart';
 import '../screens/dialog_showcase_screen.dart';
+import '../screens/node_graph_showcase_screen.dart';
 import '../screens/tooltip_showcase_screen.dart';
 import '../screens/sequence_showcase_screen.dart';
 import '../screens/sidebar_showcase_screen.dart';
@@ -57,6 +58,9 @@ class ShowcaseNavigator {
       case 'ByHoverCard':
       case 'ByPopover':
         targetScreen = const TooltipShowcaseScreen();
+        break;
+      case 'ByNodeGraph':
+        targetScreen = const NodeGraphShowcaseScreen();
         break;
     }
 
