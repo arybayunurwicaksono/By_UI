@@ -124,8 +124,11 @@ enum BySidebarTogglePlacement {
 /// A desktop/tablet navigation sidebar featuring real-time cursor proximity
 /// border tracking, spotlight ambient backlight spill, and fluid collapsible layout modes.
 class BySidebar extends StatefulWidget {
-  /// The list of items rendered in the sidebar.
+  /// The list of items rendered in the sidebar when [child] is null.
   final List<BySidebarItem> items;
+
+  /// Optional custom content widget replacing [items] in the main body area.
+  final Widget? child;
 
   /// Placement position of the sidebar (left or right). Defaults to [BySidebarPosition.left].
   final BySidebarPosition position;
@@ -134,10 +137,29 @@ class BySidebar extends StatefulWidget {
   final int selectedIndex;
 
   /// Callback fired when an item is selected.
-  final ValueChanged<int> onItemSelected;
+  final ValueChanged<int>? onItemSelected;
 
-  /// Whether the sidebar is in its collapsed (icon-only) state.
+  /// Whether the sidebar is in its collapsed (icon-only or hidden) state.
   final bool isCollapsed;
+
+  /// Whether the sidebar hides completely (width `0.0`) when [isCollapsed] is true.
+  ///
+  /// When true, the sidebar opens directly to [expandedWidth] when shown, disables
+  /// [enableHoverExpand], and expects an external trigger outside the sidebar to
+  /// reopen it from the hidden state. Defaults to false.
+  final bool hideWhenCollapsed;
+
+  /// Whether icon-only collapse is allowed when [child] is provided and
+  /// [hideWhenCollapsed] is false.
+  ///
+  /// Defaults to false to prevent layout overflow when custom [child] content
+  /// shrinks to [collapsedWidth]. Set to true only if [child] handles narrow
+  /// widths responsively.
+  final bool allowCollapseWithChild;
+
+  /// Whether tapping outside the sidebar area automatically triggers
+  /// [onToggleCollapse] to close it when expanded. Defaults to false.
+  final bool closeOnTapOutside;
 
   /// Callback fired when the collapse toggle button is pressed.
   final VoidCallback? onToggleCollapse;
@@ -268,11 +290,15 @@ class BySidebar extends StatefulWidget {
   /// Creates a [ByVerticalSidebar].
   const BySidebar({
     super.key,
-    required this.items,
-    required this.selectedIndex,
-    required this.onItemSelected,
+    this.items = const [],
+    this.child,
+    this.selectedIndex = 0,
+    this.onItemSelected,
     this.position = BySidebarPosition.left,
     this.isCollapsed = false,
+    this.hideWhenCollapsed = false,
+    this.allowCollapseWithChild = false,
+    this.closeOnTapOutside = false,
     this.onToggleCollapse,
     this.expandedWidth = 240.0,
     this.collapsedWidth = 72.0,
@@ -326,7 +352,20 @@ class _BySidebarState extends State<BySidebar> {
   bool _isHeaderToggleHovered = false;
   double _dragDelta = 0.0;
 
+  bool get _canCollapse =>
+      widget.child == null ||
+      widget.hideWhenCollapsed ||
+      widget.allowCollapseWithChild;
+
+  bool get _isFullyHidden => widget.hideWhenCollapsed && widget.isCollapsed;
+
   bool get _effectiveCollapsed {
+    if (!_canCollapse) {
+      return false;
+    }
+    if (widget.hideWhenCollapsed) {
+      return widget.isCollapsed;
+    }
     if (widget.enableHoverExpand) {
       return !_isHoverExpanded;
     }
@@ -351,14 +390,18 @@ class _BySidebarState extends State<BySidebar> {
   @override
   void didUpdateWidget(covariant BySidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enableHoverExpand && _isHoverExpanded) {
+    if ((!widget.enableHoverExpand || widget.hideWhenCollapsed || !_canCollapse) &&
+        _isHoverExpanded) {
       _isHoverExpanded = false;
     }
   }
 
   void _handleHorizontalDragEnd(DragEndDetails details) {
+    final canHoverExpand =
+        widget.enableHoverExpand && !widget.hideWhenCollapsed && _canCollapse;
     if (!widget.enableSwipeGesture ||
-        widget.enableHoverExpand ||
+        !_canCollapse ||
+        canHoverExpand ||
         widget.onToggleCollapse == null) {
       return;
     }
@@ -622,8 +665,13 @@ class _BySidebarState extends State<BySidebar> {
     final activeCol = widget.activeColor ??
         (isDark ? const Color(0xFF6366F1) : const Color(0xFF4F46E5));
 
-    final currentWidth =
-        _effectiveCollapsed ? widget.collapsedWidth : widget.expandedWidth;
+    final canCollapse = _canCollapse;
+    final isFullyHidden = _isFullyHidden;
+    final canHoverExpand =
+        widget.enableHoverExpand && !widget.hideWhenCollapsed && canCollapse;
+    final currentWidth = isFullyHidden
+        ? 0.0
+        : (_effectiveCollapsed ? widget.collapsedWidth : widget.expandedWidth);
 
     final effectiveSpotlightColor = widget.spotlightColor ?? activeCol;
     final defaultSpotlightAlpha = isBgLight ? 0.05 : 0.08;
@@ -638,11 +686,13 @@ class _BySidebarState extends State<BySidebar> {
         (isBgLight ? const Color(0xFF64748B) : const Color(0xFF94A3B8));
 
     final showBottomToggle = widget.onToggleCollapse != null &&
-        !widget.enableHoverExpand &&
+        canCollapse &&
+        !canHoverExpand &&
         widget.togglePlacement == BySidebarTogglePlacement.bottom;
 
     final showHeaderToggle = widget.onToggleCollapse != null &&
-        !widget.enableHoverExpand &&
+        canCollapse &&
+        !canHoverExpand &&
         widget.togglePlacement == BySidebarTogglePlacement.header;
 
     final headerWidget = _buildHeaderSlot(
@@ -652,80 +702,93 @@ class _BySidebarState extends State<BySidebar> {
       showHeaderToggle: showHeaderToggle,
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart:
-          widget.enableSwipeGesture ? (_) => _dragDelta = 0.0 : null,
-      onHorizontalDragUpdate: widget.enableSwipeGesture
-          ? (details) => _dragDelta += details.primaryDelta ?? 0.0
-          : null,
-      onHorizontalDragEnd:
-          widget.enableSwipeGesture ? _handleHorizontalDragEnd : null,
-      onHorizontalDragCancel:
-          widget.enableSwipeGesture ? () => _dragDelta = 0.0 : null,
-      child: MouseRegion(
-        onEnter: (_) {
-          if (widget.enableHoverExpand && !_isHoverExpanded) {
-            _setHoverExpanded(true);
-          }
-        },
-        onHover: (event) {
-          if (widget.enableHoverExpand && !_isHoverExpanded) {
-            _setHoverExpanded(true);
-          }
-          if (_cursorPosition.value != event.localPosition) {
-            _cursorPosition.value = event.localPosition;
-          }
-        },
-        onExit: (_) {
-          _cursorPosition.value = null;
-          if (_hoveredIndex != null) {
-            setState(() {
-              _hoveredIndex = null;
-            });
-          }
-          if (_isHoverExpanded) {
-            _setHoverExpanded(false);
-          }
-        },
-        child: AnimatedContainer(
-          duration: widget.animationDuration,
-          curve: Curves.easeOutCubic,
-          width: currentWidth,
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: widget.borderRadius,
-            boxShadow: (_isHoverExpanded || !_effectiveCollapsed)
-                ? [
-                    BoxShadow(
-                      color:
-                          Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-                      blurRadius: 16,
-                      offset: Offset(
-                        widget.position == BySidebarPosition.left ? 4 : -4,
-                        0,
-                      ),
-                    ),
-                  ]
-                : null,
-            border: widget.borderWidth > 0
-                ? (widget.position == BySidebarPosition.left
-                    ? Border(
-                        right: BorderSide(
-                          color: borderCol,
-                          width: widget.borderWidth,
-                        ),
-                      )
-                    : Border(
-                        left: BorderSide(
-                          color: borderCol,
-                          width: widget.borderWidth,
-                        ),
-                      ))
-                : null,
-          ),
-          child: Stack(
+    return TapRegion(
+      enabled: widget.closeOnTapOutside &&
+          !_effectiveCollapsed &&
+          widget.onToggleCollapse != null,
+      onTapOutside: (_) => widget.onToggleCollapse?.call(),
+      child: ExcludeSemantics(
+        excluding: isFullyHidden,
+        child: IgnorePointer(
+          ignoring: isFullyHidden,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart:
+              widget.enableSwipeGesture ? (_) => _dragDelta = 0.0 : null,
+          onHorizontalDragUpdate: widget.enableSwipeGesture
+              ? (details) => _dragDelta += details.primaryDelta ?? 0.0
+              : null,
+          onHorizontalDragEnd:
+              widget.enableSwipeGesture ? _handleHorizontalDragEnd : null,
+          onHorizontalDragCancel:
+              widget.enableSwipeGesture ? () => _dragDelta = 0.0 : null,
+          child: MouseRegion(
+            onEnter: (_) {
+              if (canHoverExpand && !_isHoverExpanded) {
+                _setHoverExpanded(true);
+              }
+            },
+            onHover: (event) {
+              if (canHoverExpand && !_isHoverExpanded) {
+                _setHoverExpanded(true);
+              }
+              if (_cursorPosition.value != event.localPosition) {
+                _cursorPosition.value = event.localPosition;
+              }
+            },
+            onExit: (_) {
+              _cursorPosition.value = null;
+              if (_hoveredIndex != null) {
+                setState(() {
+                  _hoveredIndex = null;
+                });
+              }
+              if (_isHoverExpanded) {
+                _setHoverExpanded(false);
+              }
+            },
+            child: AnimatedContainer(
+              duration: widget.animationDuration,
+              curve: Curves.easeOutCubic,
+              width: currentWidth,
+              clipBehavior: Clip.hardEdge,
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: widget.borderRadius,
+                boxShadow:
+                    (!isFullyHidden && (_isHoverExpanded || !_effectiveCollapsed))
+                        ? [
+                            BoxShadow(
+                              color: Colors.black
+                                  .withValues(alpha: isDark ? 0.35 : 0.08),
+                              blurRadius: 16,
+                              offset: Offset(
+                                widget.position == BySidebarPosition.left
+                                    ? 4
+                                    : -4,
+                                0,
+                              ),
+                            ),
+                          ]
+                        : null,
+                border: (!isFullyHidden && widget.borderWidth > 0)
+                    ? (widget.position == BySidebarPosition.left
+                        ? Border(
+                            right: BorderSide(
+                              color: borderCol,
+                              width: widget.borderWidth,
+                            ),
+                          )
+                        : Border(
+                            left: BorderSide(
+                              color: borderCol,
+                              width: widget.borderWidth,
+                            ),
+                          ))
+                    : null,
+              ),
+              child: _wrapForFullHide(
+                Stack(
             clipBehavior: Clip.none,
             children: [
               // 1. Spotlight Ambient Spill Layer
@@ -754,9 +817,10 @@ class _BySidebarState extends State<BySidebar> {
                   // Header Slot
                   if (headerWidget != null) headerWidget,
 
-                  // Items List
+                  // Items List or Custom Content
                   Expanded(
-                    child: ListView.separated(
+                    child: widget.child ??
+                        ListView.separated(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 12,
@@ -1076,8 +1140,9 @@ class _BySidebarState extends State<BySidebar> {
                             opacity: item.enabled ? 1.0 : 0.38,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
-                              onTap: item.enabled
-                                  ? () => widget.onItemSelected(index)
+                              onTap: (item.enabled &&
+                                      widget.onItemSelected != null)
+                                  ? () => widget.onItemSelected!(index)
                                   : null,
                               child: finalItemWidget,
                             ),
@@ -1126,6 +1191,27 @@ class _BySidebarState extends State<BySidebar> {
                 ),
             ],
           ),
+              ),
+        ),
+      ),
+    ),
+  ),
+  ),
+);
+  }
+
+  Widget _wrapForFullHide(Widget content) {
+    if (!widget.hideWhenCollapsed) return content;
+    return ClipRect(
+      child: OverflowBox(
+        alignment: widget.position == BySidebarPosition.left
+            ? Alignment.centerRight
+            : Alignment.centerLeft,
+        minWidth: widget.expandedWidth,
+        maxWidth: widget.expandedWidth,
+        child: SizedBox(
+          width: widget.expandedWidth,
+          child: content,
         ),
       ),
     );

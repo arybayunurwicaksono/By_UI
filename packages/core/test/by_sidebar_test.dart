@@ -441,5 +441,194 @@ void main() {
       expect(labelText.style?.color, isNot(equals(Colors.white)));
       expect(labelText.style?.color, equals(const Color(0xFF0F172A)));
     });
+
+    testWidgets('supports custom child content without items or onItemSelected',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BySidebar(
+              header: const Text('Inspector Header'),
+              footer: const Text('Inspector Footer'),
+              child: const Center(
+                child: Text('Custom Filter Panel'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Inspector Header'), findsOneWidget);
+      expect(find.text('Custom Filter Panel'), findsOneWidget);
+      expect(find.text('Inspector Footer'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'hideWhenCollapsed hides sidebar to width 0 and reopens expanded via external button',
+        (tester) async {
+      bool collapsed = true;
+      int buttonTapCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                return Row(
+                  children: [
+                    BySidebar(
+                      isCollapsed: collapsed,
+                      hideWhenCollapsed: true,
+                      togglePlacement: BySidebarTogglePlacement.header,
+                      onToggleCollapse: () {
+                        setState(() => collapsed = !collapsed);
+                      },
+                      header: const Text('Filter Panel'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Filter Options'),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: () => buttonTapCount++,
+                              child: const Text('Apply Filter'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            setState(() => collapsed = !collapsed);
+                          },
+                          child: Text(collapsed ? 'Open Sidebar' : 'Close Sidebar'),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      // Initially hidden: width should be 0.0 and taps should not reach child
+      expect(tester.getSize(find.byType(BySidebar)).width, equals(0.0));
+      expect(tester.takeException(), isNull);
+
+      // Open via external button
+      await tester.tap(find.text('Open Sidebar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pumpAndSettle();
+
+      expect(collapsed, isFalse);
+      expect(tester.getSize(find.byType(BySidebar)).width, equals(240.0));
+      expect(find.text('Filter Options'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Custom child button is interactive when expanded
+      await tester.tap(find.text('Apply Filter'));
+      await tester.pumpAndSettle();
+      expect(buttonTapCount, equals(1));
+
+      // Close via internal header collapse button and verify smooth shrink to 0
+      await tester.tap(find.byTooltip('Collapse'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pumpAndSettle();
+
+      expect(collapsed, isTrue);
+      expect(tester.getSize(find.byType(BySidebar)).width, equals(0.0));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'disallows icon-only collapse when child is provided and hideWhenCollapsed is false',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BySidebar(
+              isCollapsed: true,
+              hideWhenCollapsed: false,
+              onToggleCollapse: () {},
+              child: const Row(
+                children: [
+                  Icon(Icons.tune),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('Wide Custom Filter Content')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Should remain at expandedWidth (240.0) and hide collapse toggle
+      expect(tester.getSize(find.byType(BySidebar)).width, equals(240.0));
+      expect(find.byTooltip('Collapse'), findsNothing);
+      expect(find.byTooltip('Expand'), findsNothing);
+      expect(find.text('Wide Custom Filter Content'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'closeOnTapOutside closes expanded sidebar when tapping outside area',
+        (tester) async {
+      bool collapsed = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                return Row(
+                  children: [
+                    BySidebar(
+                      isCollapsed: collapsed,
+                      hideWhenCollapsed: true,
+                      closeOnTapOutside: true,
+                      onToggleCollapse: () {
+                        setState(() => collapsed = !collapsed);
+                      },
+                      child: const Center(child: Text('Inside Sidebar')),
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {},
+                        child: const Center(child: Text('Outside Area')),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(BySidebar)).width, equals(240.0));
+
+      // Tapping inside sidebar should NOT close it
+      await tester.tap(find.text('Inside Sidebar'));
+      await tester.pumpAndSettle();
+      expect(collapsed, isFalse);
+
+      // Tapping outside sidebar should close it
+      await tester.tap(find.text('Outside Area'));
+      await tester.pumpAndSettle();
+      expect(collapsed, isTrue);
+      expect(tester.getSize(find.byType(BySidebar)).width, equals(0.0));
+    });
   });
 }

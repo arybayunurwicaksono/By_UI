@@ -34,6 +34,9 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
   bool _enableSwipeGesture = true;
   bool _enableHoverExpand = false;
   bool _isHoverExpanded = false;
+  bool _hideWhenCollapsed = false;
+  bool _useCustomContent = false;
+  bool _closeOnTapOutside = false;
   BySidebarIndicatorStyle _indicatorStyle = BySidebarIndicatorStyle.fill;
 
   // Geometry
@@ -361,12 +364,60 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                           icon: Icons.unfold_more_rounded,
                           children: [
                             ByShowcaseSwitchTile(
-                              title: 'Collapsed (Icon-Only) Mode',
-                              subtitle:
-                                  'Toggles between expanded label navigation and compact icon bar',
+                              title: _hideWhenCollapsed
+                                  ? 'Collapsed (Hidden) State'
+                                  : 'Collapsed (Icon-Only) Mode',
+                              subtitle: (_useCustomContent &&
+                                      !_hideWhenCollapsed)
+                                  ? 'Disabled in Custom Content mode unless Hide Completely is enabled'
+                                  : 'Toggles between expanded label navigation and compact icon bar',
                               value: _isCollapsed,
+                              onChanged: (_useCustomContent &&
+                                      !_hideWhenCollapsed)
+                                  ? (_) {}
+                                  : (val) => setState(() => _isCollapsed = val),
+                            ),
+                            const SizedBox(height: 8),
+                            ByShowcaseSwitchTile(
+                              title: 'Hide Completely When Collapsed',
+                              subtitle:
+                                  'Shrinks sidebar to 0px when collapsed; reopen via external trigger',
+                              value: _hideWhenCollapsed,
+                              onChanged: (val) {
+                                setState(() {
+                                  _hideWhenCollapsed = val;
+                                  if (val) {
+                                    _enableHoverExpand = false;
+                                  } else if (_useCustomContent) {
+                                    _isCollapsed = false;
+                                  }
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            ByShowcaseSwitchTile(
+                              title: 'Custom Content Mode',
+                              subtitle:
+                                  'Replaces navigation items with a custom widget panel',
+                              value: _useCustomContent,
+                              onChanged: (val) {
+                                setState(() {
+                                  _useCustomContent = val;
+                                  if (val && !_hideWhenCollapsed) {
+                                    _isCollapsed = false;
+                                    _enableHoverExpand = false;
+                                  }
+                                });
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            ByShowcaseSwitchTile(
+                              title: 'Close on Tap Outside',
+                              subtitle:
+                                  'Automatically closes the sidebar when clicking outside its area',
+                              value: _closeOnTapOutside,
                               onChanged: (val) =>
-                                  setState(() => _isCollapsed = val),
+                                  setState(() => _closeOnTapOutside = val),
                             ),
                             const SizedBox(height: 8),
                             ByShowcaseSwitchTile(
@@ -379,6 +430,7 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                                   _enableHoverExpand = val;
                                   if (val) {
                                     _isCollapsed = true;
+                                    _hideWhenCollapsed = false;
                                   }
                                 });
                               },
@@ -830,6 +882,9 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
       _enableSwipeGesture = true;
       _enableHoverExpand = false;
       _isHoverExpanded = false;
+      _hideWhenCollapsed = false;
+      _useCustomContent = false;
+      _closeOnTapOutside = false;
     });
   }
 
@@ -837,29 +892,39 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
   String _generateCodeSnippet() {
     final buffer = StringBuffer();
     buffer.writeln('BySidebar(');
-    buffer.writeln('  selectedIndex: _selectedIndex,');
+    buffer.writeln('  isCollapsed: _isCollapsed,');
+    if (_hideWhenCollapsed) {
+      buffer.writeln('  hideWhenCollapsed: true,');
+    }
+    if (_closeOnTapOutside) {
+      buffer.writeln('  closeOnTapOutside: true,');
+    }
     buffer.writeln(
-      '  onItemSelected: (index) => setState(() => _selectedIndex = index),',
+      '  onToggleCollapse: () => setState(() => _isCollapsed = !_isCollapsed),',
     );
-    buffer.writeln('  isExpanded: !_isCollapsed,');
-    buffer.writeln(
-      '  onToggleExpand: (val) => setState(() => _isCollapsed = !val),',
-    );
-    buffer.writeln('  items: const [');
-    buffer.writeln(
-      "    BySidebarItem(label: 'Dashboard', icon: Icons.dashboard_rounded),",
-    );
-    buffer.writeln(
-      "    BySidebarItem(label: 'Analytics', icon: Icons.analytics_rounded, badge: 'HOT'),",
-    );
-    buffer.writeln("    BySidebarItem.section(title: 'PREFERENCES'),");
-    buffer.writeln(
-      "    BySidebarItem(label: 'Settings', icon: Icons.settings_rounded),",
-    );
-    buffer.writeln('  ],');
-    buffer.writeln('  indicatorStyle: $_indicatorStyle,');
+    if (_useCustomContent) {
+      buffer.writeln('  child: const MyCustomPanel(),');
+    } else {
+      buffer.writeln('  selectedIndex: _selectedIndex,');
+      buffer.writeln(
+        '  onItemSelected: (index) => setState(() => _selectedIndex = index),',
+      );
+      buffer.writeln('  items: const [');
+      buffer.writeln(
+        "    BySidebarItem(label: 'Dashboard', icon: Icons.dashboard_rounded),",
+      );
+      buffer.writeln(
+        "    BySidebarItem(label: 'Analytics', icon: Icons.analytics_rounded, badge: 'HOT'),",
+      );
+      buffer.writeln("    BySidebarItem.section('PREFERENCES'),");
+      buffer.writeln(
+        "    BySidebarItem(label: 'Settings', icon: Icons.settings_rounded),",
+      );
+      buffer.writeln('  ],');
+      buffer.writeln('  indicatorStyle: $_indicatorStyle,');
+    }
     buffer.writeln('  togglePlacement: $_togglePlacement,');
-    if (_enableHoverExpand) {
+    if (_enableHoverExpand && !_hideWhenCollapsed) {
       buffer.writeln('  enableHoverExpand: true,');
     }
     buffer.writeln('  expandedWidth: ${_expandedWidth.toStringAsFixed(1)},');
@@ -1063,6 +1128,8 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                         selectedIndex: _selectedIndex,
                         position: _sidebarPosition,
                         isCollapsed: _isCollapsed,
+                        hideWhenCollapsed: _hideWhenCollapsed,
+                        closeOnTapOutside: _closeOnTapOutside,
                         expandedWidth: _expandedWidth,
                         collapsedWidth: _collapsedWidth,
                         itemBorderRadius: BorderRadius.circular(_itemRadius),
@@ -1090,6 +1157,9 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                         onItemSelected: (index) {
                           setState(() => _selectedIndex = index);
                         },
+                        child: _useCustomContent
+                            ? _buildCustomContentPreview(colors, activeColor)
+                            : null,
                       ),
                     Expanded(
                       child: Center(
@@ -1101,13 +1171,17 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  sidebarItems[_selectedIndex].icon,
+                                  _useCustomContent
+                                      ? Icons.tune_rounded
+                                      : sidebarItems[_selectedIndex].icon,
                                   size: 44,
                                   color: activeColor,
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  sidebarItems[_selectedIndex].label,
+                                  _useCustomContent
+                                      ? 'Custom Panel Mode'
+                                      : sidebarItems[_selectedIndex].label,
                                   overflow: TextOverflow.ellipsis,
                                   maxLines: 1,
                                   style: AppTextStyle.sectionHeader.copyWith(
@@ -1116,11 +1190,23 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Route Index: $_selectedIndex',
+                                  _useCustomContent
+                                      ? 'Non-navigation content'
+                                      : 'Route Index: $_selectedIndex',
                                   style: AppTextStyle.caption.copyWith(
                                     color: colors.textMuted,
                                   ),
                                 ),
+                                if (_hideWhenCollapsed && _isCollapsed) ...[
+                                  const SizedBox(height: 14),
+                                  ElevatedButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _isCollapsed = false),
+                                    icon: const Icon(Icons.menu_open_rounded,
+                                        size: 16),
+                                    label: const Text('Open Sidebar'),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -1133,6 +1219,8 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                         selectedIndex: _selectedIndex,
                         position: _sidebarPosition,
                         isCollapsed: _isCollapsed,
+                        hideWhenCollapsed: _hideWhenCollapsed,
+                        closeOnTapOutside: _closeOnTapOutside,
                         expandedWidth: _expandedWidth,
                         collapsedWidth: _collapsedWidth,
                         itemBorderRadius: BorderRadius.circular(_itemRadius),
@@ -1160,6 +1248,9 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
                         onItemSelected: (index) {
                           setState(() => _selectedIndex = index);
                         },
+                        child: _useCustomContent
+                            ? _buildCustomContentPreview(colors, activeColor)
+                            : null,
                       ),
                   ],
                 ),
@@ -1187,12 +1278,12 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
         final totalWidth = constraints.maxWidth;
         // Rigidly fix content width to (totalWidth - _collapsedWidth) so expanding sidebar NEVER squeezes or overflows content
         final contentWidth = math.max(320.0, totalWidth - _collapsedWidth);
-        final isExpanded = _enableHoverExpand
-            ? _isHoverExpanded
-            : !_isCollapsed;
+        final isExpanded = _hideWhenCollapsed
+            ? !_isCollapsed
+            : (_enableHoverExpand ? _isHoverExpanded : !_isCollapsed);
         final currentSidebarWidth = isExpanded
             ? _expandedWidth
-            : _collapsedWidth;
+            : (_hideWhenCollapsed ? 0.0 : _collapsedWidth);
         final isDockLeft = _sidebarPosition == BySidebarPosition.left;
 
         Widget buildSidebarWidget() {
@@ -1201,6 +1292,8 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
             selectedIndex: _selectedIndex,
             position: _sidebarPosition,
             isCollapsed: _isCollapsed,
+            hideWhenCollapsed: _hideWhenCollapsed,
+            closeOnTapOutside: _closeOnTapOutside,
             expandedWidth: _expandedWidth,
             collapsedWidth: _collapsedWidth,
             itemBorderRadius: BorderRadius.circular(_itemRadius),
@@ -1228,6 +1321,9 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
             onItemSelected: (index) {
               setState(() => _selectedIndex = index);
             },
+            child: _useCustomContent
+                ? _buildCustomContentPreview(colors, activeColor)
+                : null,
           );
         }
 
@@ -1985,6 +2081,61 @@ class _SidebarShowcaseScreenState extends State<SidebarShowcaseScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildCustomContentPreview(
+    AppColorPalette colors,
+    Color activeColor,
+  ) {
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Text(
+          'FILTER PANEL',
+          style: AppTextStyle.caption.copyWith(
+            color: colors.textMuted,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: activeColor.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: activeColor.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.tune_rounded, size: 16, color: activeColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Custom Widget Content',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle.caption.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Use child to render filters, inspectors, or any non-navigation UI.',
+          style: AppTextStyle.caption.copyWith(
+            color: colors.textSecondary,
+            fontSize: 11,
+          ),
+        ),
+      ],
     );
   }
 }
