@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../models/by_edge.dart';
 import '../models/by_graph_config.dart';
@@ -36,6 +37,15 @@ class ByEdgePainter extends CustomPainter {
   /// Border color for edge label pills.
   final Color labelBorderColor;
 
+  /// Keys (`sourceId->targetId`) of edges along the currently focused path.
+  final Set<String> focusedEdgeKeys;
+
+  /// Highlight color for edges along the currently focused path.
+  final Color? focusedEdgeColor;
+
+  /// Stroke width for edges along the currently focused path. Defaults to `2.6`.
+  final double focusedEdgeWidth;
+
   /// Creates a [ByEdgePainter].
   const ByEdgePainter({
     required this.edges,
@@ -48,6 +58,9 @@ class ByEdgePainter extends CustomPainter {
     required this.labelBackgroundColor,
     required this.labelTextColor,
     required this.labelBorderColor,
+    this.focusedEdgeKeys = const {},
+    this.focusedEdgeColor,
+    this.focusedEdgeWidth = 2.6,
   });
 
   Offset? _interpolatedPosition(String id) {
@@ -76,10 +89,35 @@ class ByEdgePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
+    final Color? activeFocusColor =
+        focusedEdgeKeys.isNotEmpty ? focusedEdgeColor : null;
+    final focusedStrokePaint = activeFocusColor != null
+        ? (Paint()
+          ..color = activeFocusColor
+          ..strokeWidth = focusedEdgeWidth
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round)
+        : null;
+    final focusedArrowPaint = activeFocusColor != null
+        ? (Paint()
+          ..color = activeFocusColor
+          ..style = PaintingStyle.fill)
+        : null;
+
+    final focusedEdges = <ByEdge>[];
+
     for (final edge in edges) {
       final sourcePos = _interpolatedPosition(edge.sourceId);
       final targetPos = _interpolatedPosition(edge.targetId);
       if (sourcePos == null || targetPos == null) continue;
+
+      final edgeKey = '${edge.sourceId}->${edge.targetId}';
+      if (activeFocusColor != null &&
+          edge.type == ByEdgeType.hierarchy &&
+          focusedEdgeKeys.contains(edgeKey)) {
+        focusedEdges.add(edge);
+        continue;
+      }
 
       if (edge.type == ByEdgeType.hierarchy) {
         _drawHierarchyEdge(
@@ -100,6 +138,23 @@ class ByEdgePainter extends CustomPainter {
         );
       }
     }
+
+    if (focusedStrokePaint != null && focusedArrowPaint != null) {
+      for (final edge in focusedEdges) {
+        final sourcePos = _interpolatedPosition(edge.sourceId);
+        final targetPos = _interpolatedPosition(edge.targetId);
+        if (sourcePos == null || targetPos == null) continue;
+        _drawHierarchyEdge(
+          canvas: canvas,
+          sourcePos: sourcePos,
+          targetPos: targetPos,
+          label: edge.label,
+          strokePaint: focusedStrokePaint,
+          arrowPaint: focusedArrowPaint,
+          accentLabelColor: activeFocusColor,
+        );
+      }
+    }
   }
 
   void _drawHierarchyEdge({
@@ -109,6 +164,7 @@ class ByEdgePainter extends CustomPainter {
     required String? label,
     required Paint strokePaint,
     required Paint arrowPaint,
+    Color? accentLabelColor,
   }) {
     final start = Offset(
       sourcePos.dx + config.nodeWidth,
@@ -134,7 +190,12 @@ class ByEdgePainter extends CustomPainter {
 
     if (label != null && label.isNotEmpty) {
       final mid = _cubicBezierPoint(0.5, start, ctrl1, ctrl2, end);
-      _drawLabelPill(canvas, mid, label);
+      _drawLabelPill(
+        canvas,
+        mid,
+        label,
+        accentColor: accentLabelColor,
+      );
     }
   }
 
@@ -223,14 +284,19 @@ class ByEdgePainter extends CustomPainter {
     return (p0 * uuu) + (p1 * (3 * uu * t)) + (p2 * (3 * u * tt)) + (p3 * ttt);
   }
 
-  void _drawLabelPill(Canvas canvas, Offset center, String text) {
+  void _drawLabelPill(
+    Canvas canvas,
+    Offset center,
+    String text, {
+    Color? accentColor,
+  }) {
     final textPainter = TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
-          color: labelTextColor,
+          color: accentColor ?? labelTextColor,
           fontSize: 10,
-          fontWeight: FontWeight.w600,
+          fontWeight: accentColor != null ? FontWeight.w700 : FontWeight.w600,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -252,9 +318,9 @@ class ByEdgePainter extends CustomPainter {
     canvas.drawRRect(
       rect,
       Paint()
-        ..color = labelBorderColor
+        ..color = accentColor ?? labelBorderColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
+        ..strokeWidth = accentColor != null ? 1.4 : 1.0,
     );
 
     textPainter.paint(
@@ -277,6 +343,9 @@ class ByEdgePainter extends CustomPainter {
         oldDelegate.lateralColor != lateralColor ||
         oldDelegate.labelBackgroundColor != labelBackgroundColor ||
         oldDelegate.labelTextColor != labelTextColor ||
-        oldDelegate.labelBorderColor != labelBorderColor;
+        oldDelegate.labelBorderColor != labelBorderColor ||
+        oldDelegate.focusedEdgeKeys != focusedEdgeKeys ||
+        oldDelegate.focusedEdgeColor != focusedEdgeColor ||
+        oldDelegate.focusedEdgeWidth != focusedEdgeWidth;
   }
 }

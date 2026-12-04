@@ -1,4 +1,5 @@
 import 'package:by_ui/by_ui.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -465,8 +466,7 @@ void main() {
       // Fit All Nodes inside 400x300 viewport (graph is much wider than 400px)
       await tester.tap(find.byIcon(Icons.fit_screen_rounded));
       await tester.pumpAndSettle();
-      final fitScale =
-          controller.transformationController.value.storage[0];
+      final fitScale = controller.transformationController.value.storage[0];
       expect(fitScale, lessThan(1.0));
 
       controller.dispose();
@@ -514,8 +514,7 @@ void main() {
         ),
       );
 
-      final zoomInCenter =
-          tester.getCenter(find.byIcon(Icons.zoom_in_rounded));
+      final zoomInCenter = tester.getCenter(find.byIcon(Icons.zoom_in_rounded));
       expect(zoomInCenter.dx, lessThan(100));
       expect(zoomInCenter.dy, greaterThan(150));
     });
@@ -633,8 +632,7 @@ void main() {
       );
 
       expect(find.byIcon(Icons.center_focus_strong_rounded), findsOneWidget);
-      final zoomInCenter =
-          tester.getCenter(find.byIcon(Icons.zoom_in_rounded));
+      final zoomInCenter = tester.getCenter(find.byIcon(Icons.zoom_in_rounded));
       final resetCenter =
           tester.getCenter(find.byIcon(Icons.center_focus_strong_rounded));
       expect(zoomInCenter.dy, closeTo(resetCenter.dy, 1.0));
@@ -669,6 +667,155 @@ void main() {
       await tester.longPress(find.text('Gesture Node'));
       await tester.pumpAndSettle();
       expect(longPressedId, equals('root'));
+    });
+
+    testWidgets(
+        'enableNodeFocus highlights correlation path, centers camera, and resets on tap outside',
+        (tester) async {
+      final controller = ByNodeGraphController();
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Root',
+        isExpanded: true,
+        children: [
+          ByNode<String>(
+            id: 'c1',
+            data: 'Child 1',
+            isExpanded: true,
+            children: [
+              ByNode<String>(id: 'g1', data: 'Grandchild 1'),
+            ],
+          ),
+        ],
+      );
+      String? lastFocusedId;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 300,
+              child: ByNodeGraph<String>(
+                controller: controller,
+                rootNode: root,
+                config: const ByGraphConfig(
+                  nodeWidth: 90,
+                  nodeHeight: 40,
+                  horizontalSpacing: 36,
+                ),
+                enableNodeFocus: true,
+                focusedEdgeColor: Colors.indigo,
+                onNodeFocusChanged: (node) => lastFocusedId = node?.id,
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final beforeMatrix =
+          Matrix4.copy(controller.transformationController.value);
+
+      // Tap Grandchild 1 -> focuses g1, highlights root->c1->g1, centers camera
+      await tester.tap(find.text('Grandchild 1'));
+      await tester.pumpAndSettle();
+
+      expect(lastFocusedId, equals('g1'));
+      expect(controller.focusedNodeId, equals('g1'));
+      expect(
+        controller.focusedPathNodeIds,
+        containsAll(<String>['root', 'c1', 'g1']),
+      );
+      expect(
+        controller.transformationController.value,
+        isNot(equals(beforeMatrix)),
+      );
+
+      // Tap empty canvas area outside nodes -> resets focus
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(lastFocusedId, isNull);
+      expect(controller.focusedNodeId, isNull);
+      expect(controller.focusedPathNodeIds, isEmpty);
+
+      controller.dispose();
+    });
+
+    testWidgets(
+        'default controls are at bottomLeft, legend at topLeft, and toggle button collapses/expands legend',
+        (tester) async {
+      final controller = ByNodeGraphController();
+      final root = ByNode<String>(id: 'root', data: 'Root');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 450,
+              height: 360,
+              child: ByNodeGraph<String>(
+                controller: controller,
+                rootNode: root,
+                legendConfig: const ByGraphLegendConfig(
+                  textStyle: TextStyle(fontSize: 13),
+                  items: [
+                    ByGraphLegendItem.line(
+                      label: 'Direct contact',
+                      color: Color(0xFF334155),
+                    ),
+                    ByGraphLegendItem.dashedLine(
+                      label: 'Correlation',
+                      color: Color(0xFF2563EB),
+                    ),
+                    ByGraphLegendItem.badge(
+                      label: 'Below 50%',
+                      text: '%',
+                      color: Color(0xFF15803D),
+                    ),
+                    ByGraphLegendItem.custom(
+                      child: Text('Custom Legend Row'),
+                    ),
+                  ],
+                ),
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Default action controls at bottomLeft
+      final zoomInCenter = tester.getCenter(find.byIcon(Icons.zoom_in_rounded));
+      expect(zoomInCenter.dx, lessThan(100));
+      expect(zoomInCenter.dy, greaterThan(180));
+
+      // Legend at topLeft with all 4 item types visible
+      final legendRect = tester.getRect(
+        find.byKey(const ValueKey('by_node_graph_legend_card')),
+      );
+      expect(legendRect.left, lessThan(100));
+      expect(legendRect.top, lessThan(100));
+      expect(find.text('Direct contact'), findsOneWidget);
+      expect(find.text('Correlation'), findsOneWidget);
+      expect(find.text('Below 50%'), findsOneWidget);
+      expect(find.text('Custom Legend Row'), findsOneWidget);
+      expect(controller.isLegendExpanded, isTrue);
+
+      // Tap Legend toggle button in action panel -> collapses legend
+      await tester.tap(find.byIcon(Icons.legend_toggle_rounded));
+      await tester.pumpAndSettle();
+      expect(controller.isLegendExpanded, isFalse);
+      expect(find.text('Direct contact'), findsNothing);
+
+      // Tap again -> expands legend
+      await tester.tap(find.byIcon(Icons.legend_toggle_rounded));
+      await tester.pumpAndSettle();
+      expect(controller.isLegendExpanded, isTrue);
+      expect(find.text('Direct contact'), findsOneWidget);
+
+      controller.dispose();
     });
   });
 }

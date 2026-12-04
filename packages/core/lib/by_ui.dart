@@ -64,6 +64,7 @@ export 'src/node_graph/models/by_node.dart';
 export 'src/node_graph/models/by_edge.dart';
 export 'src/node_graph/models/by_graph_config.dart';
 export 'src/node_graph/models/by_graph_controls_config.dart';
+export 'src/node_graph/models/by_graph_legend_config.dart';
 export 'src/node_graph/models/by_expand_icon_config.dart';
 export 'src/node_graph/models/by_node_tooltip_config.dart';
 export 'src/node_graph/widgets/by_node_graph.dart';

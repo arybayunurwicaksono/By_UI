@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Visual style for active item indicator in [BySidebar].
@@ -1229,8 +1230,9 @@ class _BySidebarState extends State<BySidebar> {
                           child: ValueListenableBuilder<Offset?>(
                             valueListenable: _cursorPosition,
                             builder: (context, cursor, _) {
-                              if (cursor == null)
+                              if (cursor == null) {
                                 return const SizedBox.shrink();
+                              }
                               return CustomPaint(
                                 painter: _SidebarTrailingBorderPainter(
                                   cursorY: cursor.dy,

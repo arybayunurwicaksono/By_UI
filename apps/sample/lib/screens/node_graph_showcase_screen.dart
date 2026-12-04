@@ -30,17 +30,21 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
   late ByNode<NodeGraphSampleData> _rootNode;
   late List<ByEdge> _edges;
   String? _selectedNodeTitle;
+  String? _focusedNodeId;
 
   // Toggleable features
   bool _enableNodeTooltip = true;
   bool _dismissTooltipOnTapOutside = true;
+  bool _enableNodeFocus = true;
   bool _showGrid = true;
   bool _showControls = true;
   bool _autoFocusOnExpand = true;
   bool _initialFitToScreen = false;
   bool _showEdgeArrows = true;
   bool _showResetZoomButton = false;
-  Alignment _controlsAlignment = Alignment.bottomRight;
+  bool _showLegend = true;
+  Alignment _controlsAlignment = Alignment.bottomLeft;
+  Alignment _legendAlignment = Alignment.topLeft;
   Axis _controlsAxis = Axis.vertical;
   bool _expandIconEnabled = true;
   bool _enablePulse = true;
@@ -110,6 +114,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     _edges = preset.edges;
     _activePresetIndex = index;
     _selectedNodeTitle = null;
+    _focusedNodeId = null;
   }
 
   void _resetToDefaults() {
@@ -117,13 +122,16 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       _loadPreset(0);
       _enableNodeTooltip = true;
       _dismissTooltipOnTapOutside = true;
+      _enableNodeFocus = true;
       _showGrid = true;
       _showControls = true;
       _autoFocusOnExpand = true;
       _initialFitToScreen = false;
       _showEdgeArrows = true;
       _showResetZoomButton = false;
-      _controlsAlignment = Alignment.bottomRight;
+      _showLegend = true;
+      _controlsAlignment = Alignment.bottomLeft;
+      _legendAlignment = Alignment.topLeft;
       _controlsAxis = Axis.vertical;
       _expandIconEnabled = true;
       _enablePulse = true;
@@ -357,6 +365,17 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                       icon: Icons.touch_app_rounded,
                       children: [
                         ByShowcaseSwitchTile(
+                          title: 'Enable Node Focus & Path Highlight',
+                          subtitle:
+                              'Highlights correlation edges from root, styles tapped node, and centers camera (tap outside to reset)',
+                          value: _enableNodeFocus,
+                          onChanged: (val) => setState(() {
+                            _enableNodeFocus = val;
+                            if (!val) _focusedNodeId = null;
+                          }),
+                        ),
+                        const SizedBox(height: 8),
+                        ByShowcaseSwitchTile(
                           title: 'Enable Node-Tap Tooltip',
                           subtitle:
                               'Toggle custom anchored tooltip when a node is pressed',
@@ -511,6 +530,45 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           onChanged: (val) =>
                               setState(() => _showResetZoomButton = val),
                         ),
+                        const SizedBox(height: 8),
+                        ByShowcaseSwitchTile(
+                          title: 'Show Canvas Legend',
+                          subtitle:
+                              'Displays collapsible legend card and toggle button in action panel',
+                          value: _showLegend,
+                          onChanged: (val) =>
+                              setState(() => _showLegend = val),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Legend Position:',
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final entry in const <(String, Alignment)>[
+                                ('Top Left', Alignment.topLeft),
+                                ('Top Right', Alignment.topRight),
+                                ('Bottom Left', Alignment.bottomLeft),
+                                ('Bottom Right', Alignment.bottomRight),
+                              ]) ...[
+                                ByShowcaseChoiceChip(
+                                  label: entry.$1,
+                                  isSelected: _legendAlignment == entry.$2,
+                                  onTap: () => setState(
+                                    () => _legendAlignment = entry.$2,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                            ],
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           'Controls Position:',
@@ -638,7 +696,41 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
         axis: _controlsAxis,
         showResetZoomButton: _showResetZoomButton,
       ),
+      legendConfig: ByGraphLegendConfig(
+        enabled: _showLegend,
+        alignment: _legendAlignment,
+        items: [
+          ByGraphLegendItem.line(
+            label: 'Direct contact',
+            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF334155),
+          ),
+          ByGraphLegendItem.dashedLine(
+            label: 'Correlation between numbers on screen',
+            color: accentColor,
+          ),
+          const ByGraphLegendItem.badge(
+            label: 'Probability Below 50%',
+            text: '%',
+            color: Color(0xFF15803D),
+          ),
+          const ByGraphLegendItem.badge(
+            label: 'Probability 50-69%',
+            text: '%',
+            color: Color(0xFFA16207),
+          ),
+          const ByGraphLegendItem.badge(
+            label: 'Probability 70% and above',
+            text: '%',
+            color: Color(0xFFB91C1C),
+          ),
+        ],
+      ),
       enableNodeTooltip: _enableNodeTooltip,
+      enableNodeFocus: _enableNodeFocus,
+      focusedEdgeColor: accentColor,
+      onNodeFocusChanged: (node) {
+        setState(() => _focusedNodeId = node?.id);
+      },
       tooltipConfig: ByNodeTooltipConfig(
         dismissOnTapOutside: _dismissTooltipOnTapOutside,
       ),
@@ -714,22 +806,45 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
         );
       },
       nodeBuilder: (context, node) {
-        final borderCol = node.data.isRoot
+        final bool isFocused =
+            _enableNodeFocus && _focusedNodeId == node.id;
+        final bool isInPath = _enableNodeFocus &&
+            _focusedNodeId != null &&
+            _graphController.isNodeInFocusedPath(node.id);
+        final Color defaultBorderCol =
+            isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+        final Color borderCol = (node.data.isRoot || isFocused)
             ? accentColor
-            : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1));
-        return Container(
+            : (isInPath
+                ? accentColor.withValues(alpha: 0.65)
+                : defaultBorderCol);
+        final Color cardBgCol = isFocused
+            ? Color.alphaBlend(
+                accentColor.withValues(alpha: isDark ? 0.24 : 0.14),
+                colors.cardBg,
+              )
+            : colors.cardBg;
+        final Color noteCol = isFocused
+            ? accentColor.withValues(alpha: isDark ? 0.92 : 0.85)
+            : colors.textMuted;
+
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: colors.cardBg,
+            color: cardBgCol,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: borderCol,
-              width: node.data.isRoot ? 1.8 : 1.2,
+              width: (node.data.isRoot || isFocused) ? 1.8 : 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                blurRadius: 10,
+                color: isFocused
+                    ? accentColor.withValues(alpha: isDark ? 0.28 : 0.18)
+                    : Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                blurRadius: isFocused ? 14 : 10,
                 offset: const Offset(0, 4),
               ),
             ],
@@ -739,7 +854,9 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
               Icon(
                 node.data.icon,
                 size: 18,
-                color: node.data.isRoot ? accentColor : colors.textSecondary,
+                color: (node.data.isRoot || isFocused)
+                    ? accentColor
+                    : colors.textSecondary,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -761,8 +878,10 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyle.caption.copyWith(
-                        color: colors.textMuted,
+                        color: noteCol,
                         fontSize: 10,
+                        fontWeight:
+                            isFocused ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                   ],
@@ -788,7 +907,26 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     buffer.writeln('    axis: $_controlsAxis,');
     buffer.writeln('    showResetZoomButton: $_showResetZoomButton,');
     buffer.writeln('  ),');
+    if (_showLegend) {
+      buffer.writeln('  legendConfig: const ByGraphLegendConfig(');
+      buffer.writeln('    items: [');
+      buffer.writeln(
+        "      ByGraphLegendItem.line(label: 'Direct contact', color: Colors.slate),",
+      );
+      buffer.writeln(
+        "      ByGraphLegendItem.dashedLine(label: 'Correlation', color: Colors.indigo),",
+      );
+      buffer.writeln(
+        "      ByGraphLegendItem.badge(label: 'Below 50%', text: '%', color: Colors.green),",
+      );
+      buffer.writeln('    ],');
+      buffer.writeln('  ),');
+    }
     buffer.writeln('  enableNodeTooltip: $_enableNodeTooltip,');
+    buffer.writeln('  enableNodeFocus: $_enableNodeFocus,');
+    if (_enableNodeFocus) {
+      buffer.writeln('  focusedEdgeColor: Colors.indigo,');
+    }
     buffer.writeln('  config: const ByGraphConfig(');
     buffer.writeln('    nodeWidth: ${_nodeWidth.toStringAsFixed(0)},');
     buffer.writeln('    nodeHeight: ${_nodeHeight.toStringAsFixed(0)},');

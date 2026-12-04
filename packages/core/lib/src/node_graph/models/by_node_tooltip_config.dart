@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Configuration for the node-tap tooltip surface in [ByNodeGraph].

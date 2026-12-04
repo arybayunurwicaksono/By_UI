@@ -1,10 +1,12 @@
 import 'dart:math' as math;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../engine/by_layout_engine.dart';
 import '../models/by_edge.dart';
 import '../models/by_expand_icon_config.dart';
 import '../models/by_graph_config.dart';
 import '../models/by_graph_controls_config.dart';
+import '../models/by_graph_legend_config.dart';
 import '../models/by_node.dart';
 import '../models/by_node_tooltip_config.dart';
 import '../painters/by_edge_painter.dart';
@@ -49,7 +51,7 @@ class ByNodeGraph<T> extends StatefulWidget {
 
   /// Alignment of the floating canvas controls within the viewport.
   ///
-  /// Defaults to [Alignment.bottomRight].
+  /// Defaults to [Alignment.bottomLeft].
   final AlignmentGeometry controlsAlignment;
 
   /// Padding from the viewport edges for the floating canvas controls.
@@ -60,6 +62,12 @@ class ByNodeGraph<T> extends StatefulWidget {
   /// When provided, overrides [showControls], [controlsAlignment], and
   /// [controlsPadding].
   final ByGraphControlsConfig? controlsConfig;
+
+  /// Configuration for the collapsible legend overlay (defaults to top-left).
+  final ByGraphLegendConfig? legendConfig;
+
+  /// Shorthand list of legend items when [legendConfig] is not provided.
+  final List<ByGraphLegendItem>? legendItems;
 
   /// Whether the camera automatically pans/zooms to frame a node and its
   /// children after expanding. Defaults to `false`.
@@ -107,6 +115,31 @@ class ByNodeGraph<T> extends StatefulWidget {
   /// Optional callback fired when the active tooltip node changes or closes.
   final ValueChanged<ByNode<T>?>? onNodeTooltipChanged;
 
+  /// Enables node focus mode when a node is tapped, highlighting the correlation
+  /// path from [rootNode] to the tapped node and optionally centering the camera.
+  ///
+  /// Defaults to `false`.
+  final bool enableNodeFocus;
+
+  /// Whether tapping a node while [enableNodeFocus] is `true` smoothly centers
+  /// the viewport on that node. Defaults to `true`.
+  final bool autoCenterOnFocus;
+
+  /// Whether tapping empty canvas area clears the active node focus.
+  ///
+  /// Defaults to `true`.
+  final bool clearFocusOnTapOutside;
+
+  /// Highlight color for hierarchy edges along the correlation path from
+  /// [rootNode] to the focused node.
+  final Color? focusedEdgeColor;
+
+  /// Stroke width for highlighted hierarchy edges when focused. Defaults to `2.6`.
+  final double focusedEdgeWidth;
+
+  /// Optional callback fired when the focused node changes or is cleared (`null`).
+  final ValueChanged<ByNode<T>?>? onNodeFocusChanged;
+
   /// Optional override color for hierarchy edges.
   final Color? hierarchyEdgeColor;
 
@@ -132,9 +165,11 @@ class ByNodeGraph<T> extends StatefulWidget {
     this.expandIconConfig = const ByExpandIconConfig(),
     this.showGrid = true,
     this.showControls = true,
-    this.controlsAlignment = Alignment.bottomRight,
+    this.controlsAlignment = Alignment.bottomLeft,
     this.controlsPadding = const EdgeInsets.all(12),
     this.controlsConfig,
+    this.legendConfig,
+    this.legendItems,
     this.autoFocusOnExpand = false,
     this.initialFitToScreen = false,
     this.controller,
@@ -147,6 +182,12 @@ class ByNodeGraph<T> extends StatefulWidget {
     this.nodeTooltipBuilder,
     this.tooltipConfig = const ByNodeTooltipConfig(),
     this.onNodeTooltipChanged,
+    this.enableNodeFocus = false,
+    this.autoCenterOnFocus = true,
+    this.clearFocusOnTapOutside = true,
+    this.focusedEdgeColor,
+    this.focusedEdgeWidth = 2.6,
+    this.onNodeFocusChanged,
     this.hierarchyEdgeColor,
     this.lateralEdgeColor,
     this.edgeLabelBackgroundColor,
@@ -173,6 +214,10 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
   List<ByNode<T>> _visibleNodes = [];
   Size _graphSize = Size.zero;
   String? _activeTooltipNodeId;
+  String? _focusedNodeId;
+  Set<String> _focusedPathNodeIds = const {};
+  Set<String> _focusedEdgeKeys = const {};
+  late bool _isLegendExpanded;
 
   ByNodeGraphController get _effectiveController =>
       widget.controller ?? (_internalController ??= ByNodeGraphController());
@@ -194,7 +239,9 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
               _cameraAnim!.value;
         }
       });
+    _isLegendExpanded = _effectiveLegendConfig?.initiallyExpanded ?? true;
     _attachController();
+    _effectiveController.updateLegendState(_isLegendExpanded);
     _recomputeLayout(animate: false);
 
     if (widget.initialFitToScreen) {
@@ -216,12 +263,18 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
       onExpandAll: _expandAll,
       onCollapseAll: _collapseAll,
       onDismissTooltip: _dismissTooltip,
+      onClearFocus: _clearFocus,
+      onToggleLegend: _toggleLegend,
+      onSetLegendExpanded: _setLegendExpanded,
     );
   }
 
   @override
   void didUpdateWidget(covariant ByNodeGraph<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.enableNodeFocus && !widget.enableNodeFocus) {
+      _clearFocus();
+    }
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller?.detach();
       _attachController();
@@ -327,8 +380,75 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     }
   }
 
+  List<String>? _computeAncestorPath(ByNode<T> current, String targetId) {
+    if (current.id == targetId) {
+      return [current.id];
+    }
+    for (final child in current.children) {
+      final subPath = _computeAncestorPath(child, targetId);
+      if (subPath != null) {
+        return [current.id, ...subPath];
+      }
+    }
+    return null;
+  }
+
+  void _setFocusedNode(ByNode<T> node) {
+    final path = _computeAncestorPath(widget.rootNode, node.id) ?? [node.id];
+    final pathNodeIds = path.toSet();
+    final edgeKeys = <String>{};
+    for (int i = 0; i < path.length - 1; i++) {
+      edgeKeys.add('${path[i]}->${path[i + 1]}');
+    }
+
+    setState(() {
+      _focusedNodeId = node.id;
+      _focusedPathNodeIds = pathNodeIds;
+      _focusedEdgeKeys = edgeKeys;
+    });
+    _effectiveController.updateFocusState(
+      focusedNodeId: node.id,
+      focusedPathNodeIds: pathNodeIds,
+    );
+    widget.onNodeFocusChanged?.call(node);
+
+    if (widget.autoCenterOnFocus) {
+      _focusOnNode(node.id);
+    }
+  }
+
+  void _clearFocus() {
+    if (_focusedNodeId == null && _focusedPathNodeIds.isEmpty) return;
+    setState(() {
+      _focusedNodeId = null;
+      _focusedPathNodeIds = const {};
+      _focusedEdgeKeys = const {};
+    });
+    _effectiveController.updateFocusState(
+      focusedNodeId: null,
+      focusedPathNodeIds: const {},
+    );
+    widget.onNodeFocusChanged?.call(null);
+  }
+
+  void _toggleLegend() {
+    _setLegendExpanded(!_isLegendExpanded);
+  }
+
+  void _setLegendExpanded(bool expanded) {
+    if (_isLegendExpanded == expanded) return;
+    setState(() {
+      _isLegendExpanded = expanded;
+    });
+    _effectiveController.updateLegendState(expanded);
+  }
+
   void _handleNodeTap(ByNode<T> node) {
     widget.onNodeTap?.call(node);
+
+    if (widget.enableNodeFocus) {
+      _setFocusedNode(node);
+    }
 
     if (!widget.enableNodeTooltip || widget.nodeTooltipBuilder == null) {
       return;
@@ -412,9 +532,9 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
       availHeight / contentHeight,
     );
     final targetScale = math.min(safeCurrentScale, fitBranchScale).clamp(
-      cfg.minScale,
-      cfg.maxScale,
-    );
+          cfg.minScale,
+          cfg.maxScale,
+        );
 
     final contentCenterX = (minX + maxX) / 2;
     final contentCenterY = (minY + maxY) / 2;
@@ -501,10 +621,12 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     final availWidth = math.max(1.0, viewport.width - padding.horizontal);
     final availHeight = math.max(1.0, viewport.height - padding.vertical);
 
-    final scale = math.min(
-      availWidth / contentWidth,
-      availHeight / contentHeight,
-    ).clamp(cfg.minScale, cfg.maxScale);
+    final scale = math
+        .min(
+          availWidth / contentWidth,
+          availHeight / contentHeight,
+        )
+        .clamp(cfg.minScale, cfg.maxScale);
 
     final contentCenterX = (minX + maxX) / 2;
     final contentCenterY = (minY + maxY) / 2;
@@ -615,54 +737,63 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
 
             // Layer 2 & 3: Interactive 2D Pan/Zoom Canvas (Edges + Nodes)
             Positioned.fill(
-              child: InteractiveViewer(
-                transformationController:
-                    _effectiveController.transformationController,
-                constrained: false,
-                boundaryMargin: cfg.boundaryMargin,
-                minScale: cfg.minScale,
-                maxScale: cfg.maxScale,
-                child: SizedBox(
-                  width: _graphSize.width,
-                  height: _graphSize.height,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // Layer 2: Edges
-                      Positioned.fill(
-                        child: RepaintBoundary(
-                          child: AnimatedBuilder(
-                            animation: _edgeAnimController,
-                            builder: (context, _) {
-                              return CustomPaint(
-                                painter: ByEdgePainter(
-                                  edges: widget.edges,
-                                  nodePositions: _currentPositions,
-                                  previousPositions: _previousPositions,
-                                  animationProgress: Curves.easeOutCubic
-                                      .transform(_edgeAnimController.value),
-                                  config: cfg,
-                                  hierarchyColor: hierarchyColor,
-                                  lateralColor: lateralColor,
-                                  labelBackgroundColor: labelBg,
-                                  labelTextColor: labelText,
-                                  labelBorderColor: labelBorder,
-                                ),
-                              );
-                            },
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: (widget.enableNodeFocus && widget.clearFocusOnTapOutside)
+                    ? _clearFocus
+                    : null,
+                child: InteractiveViewer(
+                  transformationController:
+                      _effectiveController.transformationController,
+                  constrained: false,
+                  boundaryMargin: cfg.boundaryMargin,
+                  minScale: cfg.minScale,
+                  maxScale: cfg.maxScale,
+                  child: SizedBox(
+                    width: _graphSize.width,
+                    height: _graphSize.height,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Layer 2: Edges
+                        Positioned.fill(
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: _edgeAnimController,
+                              builder: (context, _) {
+                                return CustomPaint(
+                                  painter: ByEdgePainter(
+                                    edges: widget.edges,
+                                    nodePositions: _currentPositions,
+                                    previousPositions: _previousPositions,
+                                    animationProgress: Curves.easeOutCubic
+                                        .transform(_edgeAnimController.value),
+                                    config: cfg,
+                                    hierarchyColor: hierarchyColor,
+                                    lateralColor: lateralColor,
+                                    labelBackgroundColor: labelBg,
+                                    labelTextColor: labelText,
+                                    labelBorderColor: labelBorder,
+                                    focusedEdgeKeys: _focusedEdgeKeys,
+                                    focusedEdgeColor: widget.focusedEdgeColor,
+                                    focusedEdgeWidth: widget.focusedEdgeWidth,
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ),
-                      ),
 
-                      // Layer 3: Nodes + Expand Pulse Buttons
-                      for (final node in _visibleNodes)
-                        _buildNodePositioned(
-                          context: context,
-                          node: node,
-                          cfg: cfg,
-                          expandCfg: expandCfg,
-                        ),
-                    ],
+                        // Layer 3: Nodes + Expand Pulse Buttons
+                        for (final node in _visibleNodes)
+                          _buildNodePositioned(
+                            context: context,
+                            node: node,
+                            cfg: cfg,
+                            expandCfg: expandCfg,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -694,10 +825,57 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
                   ),
                 ),
               ),
+
+            // Layer 6: Collapsible Legend Overlay
+            if (_hasActiveLegend)
+              Positioned.fill(
+                child: Padding(
+                  padding: _effectiveLegendConfig!.padding,
+                  child: Align(
+                    alignment: _effectiveLegendConfig!.alignment,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.94, end: 1.0)
+                              .animate(animation),
+                          alignment: _effectiveLegendConfig!.alignment
+                              .resolve(Directionality.of(context)),
+                          child: child,
+                        ),
+                      ),
+                      child: _isLegendExpanded
+                          ? _buildLegendCard(
+                              context: context,
+                              isDark: isDark,
+                              legendCfg: _effectiveLegendConfig!,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  ByGraphLegendConfig? get _effectiveLegendConfig {
+    if (widget.legendConfig != null) return widget.legendConfig;
+    if (widget.legendItems != null && widget.legendItems!.isNotEmpty) {
+      return ByGraphLegendConfig(items: widget.legendItems!);
+    }
+    return null;
+  }
+
+  bool get _hasActiveLegend {
+    final cfg = _effectiveLegendConfig;
+    if (cfg == null || !cfg.enabled) return false;
+    return cfg.customBuilder != null || cfg.items.isNotEmpty;
   }
 
   ByGraphControlsConfig get _effectiveControlsConfig =>
@@ -707,6 +885,142 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
         alignment: widget.controlsAlignment,
         padding: widget.controlsPadding,
       );
+
+  Widget _buildLegendCard({
+    required BuildContext context,
+    required bool isDark,
+    required ByGraphLegendConfig legendCfg,
+  }) {
+    final bgColor = legendCfg.backgroundColor ??
+        (isDark ? const Color(0xFF1E293B) : Colors.white);
+    final borderColor = legendCfg.borderColor ??
+        (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0));
+    final defaultTextStyle = legendCfg.textStyle ??
+        TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155),
+          height: 1.25,
+        );
+
+    return ConstrainedBox(
+      key: const ValueKey('by_node_graph_legend_card'),
+      constraints: BoxConstraints(maxWidth: legendCfg.maxWidth),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: bgColor.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(legendCfg.borderRadius),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: legendCfg.customBuilder != null
+              ? DefaultTextStyle(
+                  style: defaultTextStyle,
+                  child: legendCfg.customBuilder!(context),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (int i = 0; i < legendCfg.items.length; i++) ...[
+                      if (i > 0) SizedBox(height: legendCfg.itemSpacing),
+                      _buildLegendItemRow(
+                        item: legendCfg.items[i],
+                        defaultTextStyle: defaultTextStyle,
+                        isDark: isDark,
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLegendItemRow({
+    required ByGraphLegendItem item,
+    required TextStyle defaultTextStyle,
+    required bool isDark,
+  }) {
+    if (item.type == ByGraphLegendItemType.custom) {
+      return DefaultTextStyle(
+        style: defaultTextStyle,
+        child: item.child ?? const SizedBox.shrink(),
+      );
+    }
+
+    final effectiveStyle = item.labelStyle != null
+        ? defaultTextStyle.merge(item.labelStyle)
+        : defaultTextStyle;
+    final Color indicatorColor = item.color ??
+        (isDark ? const Color(0xFF94A3B8) : const Color(0xFF334155));
+
+    final Widget indicator;
+    switch (item.type) {
+      case ByGraphLegendItemType.line:
+      case ByGraphLegendItemType.dashedLine:
+        indicator = SizedBox(
+          width: item.lineWidth,
+          height: 14,
+          child: CustomPaint(
+            painter: _LegendLinePainter(
+              color: indicatorColor,
+              strokeWidth: item.strokeWidth,
+              isDashed: item.type == ByGraphLegendItemType.dashedLine,
+              dashWidth: item.dashWidth,
+              dashGap: item.dashGap,
+            ),
+          ),
+        );
+      case ByGraphLegendItemType.badge:
+        final badgeBg = item.backgroundColor ??
+            indicatorColor.withValues(alpha: isDark ? 0.22 : 0.14);
+        indicator = Container(
+          constraints: const BoxConstraints(minWidth: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: badgeBg,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: item.icon != null
+              ? Icon(item.icon, size: 12, color: indicatorColor)
+              : Text(
+                  item.text ?? '•',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: indicatorColor,
+                    height: 1.2,
+                  ),
+                ),
+        );
+      case ByGraphLegendItemType.custom:
+        indicator = const SizedBox.shrink();
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        indicator,
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            item.label ?? '',
+            style: effectiveStyle,
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _buildCanvasControls({
     required bool isDark,
@@ -771,6 +1085,14 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
           icon: Icons.center_focus_strong_rounded,
           tooltip: 'Reset Zoom',
           onTap: _resetZoom,
+        ),
+      ],
+      if (_hasActiveLegend && ctrlCfg.showLegendToggleButton) ...[
+        divider(),
+        controlButton(
+          icon: Icons.legend_toggle_rounded,
+          tooltip: _isLegendExpanded ? 'Collapse Legend' : 'Expand Legend',
+          onTap: _toggleLegend,
         ),
       ],
     ];
@@ -949,5 +1271,52 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
         ),
       ),
     );
+  }
+}
+
+class _LegendLinePainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+  final bool isDashed;
+  final double dashWidth;
+  final double dashGap;
+
+  const _LegendLinePainter({
+    required this.color,
+    required this.strokeWidth,
+    required this.isDashed,
+    required this.dashWidth,
+    required this.dashGap,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final y = size.height / 2;
+    if (!isDashed) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      return;
+    }
+
+    double x = 0;
+    while (x < size.width) {
+      final endX = math.min(x + dashWidth, size.width);
+      canvas.drawLine(Offset(x, y), Offset(endX, y), paint);
+      x += dashWidth + dashGap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LegendLinePainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.isDashed != isDashed ||
+        oldDelegate.dashWidth != dashWidth ||
+        oldDelegate.dashGap != dashGap;
   }
 }

@@ -5,6 +5,21 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.2
+
+### Added
+* **ByNodeGraph Collapsible Legend & Node Focus**:
+  * **Collapsible Legend Overlay**: `ByGraphLegendConfig` (defaulting to `Alignment.topLeft`, with global `textStyle`, `initiallyExpanded`, and `customBuilder`) and `ByGraphLegendItem` (`.line`, `.dashedLine`, `.badge`, and `.custom`).
+  * **Legend Toggle & Programmatic Control**: `showLegendToggleButton` in `ByGraphControlsConfig` and `toggleLegend()`, `setLegendExpanded()` on `ByNodeGraphController`.
+  * **Node Focus & Correlation Path Highlighting**: `enableNodeFocus`, `autoCenterOnFocus`, `clearFocusOnTapOutside`, `focusedEdgeColor`, `focusedEdgeWidth`, and `onNodeFocusChanged` to highlight the correlation path from `rootNode` to the tapped node and auto-center the camera.
+  * **Programmatic Focus Methods**: `clearFocus()`, `isNodeFocused()`, and `isNodeInFocusedPath()` on `ByNodeGraphController`.
+* **Showcase App (`apps/sample`)**:
+  * Added setup controls for `Enable Node Focus & Path Highlight`, `Show Canvas Legend`, and `Legend Position`.
+
+### Fixed
+* **Static Analysis / Pana Compatibility**:
+  * Added `// ignore: deprecated_member_use` on `package:flutter/material.dart` imports across `lib/`, `example/`, and `test/` to eliminate Flutter `>=3.47.0` Pana static analysis info lints while preserving compatibility with `flutter: ">=3.0.0"`.
+
 ## 0.2.1
 
 ### Added

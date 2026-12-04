@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Comprehensive styling configuration for [ByButton] across enabled and disabled states.

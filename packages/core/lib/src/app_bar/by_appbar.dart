@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../card/by_card_controller.dart';
 import '../dynamic_border/by_dynamic_border.dart';

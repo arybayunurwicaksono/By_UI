@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'by_shimmer_scope.dart';
 import 'by_skeleton_style.dart';

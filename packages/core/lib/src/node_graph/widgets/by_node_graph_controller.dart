@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Programmatic controller for [ByNodeGraph] camera and node state.
@@ -14,6 +15,50 @@ class ByNodeGraphController extends ChangeNotifier {
   VoidCallback? _expandAllCallback;
   VoidCallback? _collapseAllCallback;
   VoidCallback? _dismissTooltipCallback;
+  VoidCallback? _clearFocusCallback;
+  VoidCallback? _toggleLegendCallback;
+  void Function(bool expanded)? _setLegendExpandedCallback;
+
+  String? _focusedNodeId;
+  Set<String> _focusedPathNodeIds = const {};
+  bool _isLegendExpanded = true;
+
+  /// Currently focused node ID, or `null` if no node is focused.
+  String? get focusedNodeId => _focusedNodeId;
+
+  /// Ordered/set IDs of all nodes along the correlation path from root to [focusedNodeId].
+  Set<String> get focusedPathNodeIds => _focusedPathNodeIds;
+
+  /// Whether the legend overlay is currently expanded.
+  bool get isLegendExpanded => _isLegendExpanded;
+
+  /// Whether [id] is the currently focused node.
+  bool isNodeFocused(String id) => _focusedNodeId == id;
+
+  /// Whether [id] lies on the correlation path from root to [focusedNodeId].
+  bool isNodeInFocusedPath(String id) => _focusedPathNodeIds.contains(id);
+
+  /// Updates the tracked focus state from [ByNodeGraph] and notifies listeners.
+  void updateFocusState({
+    required String? focusedNodeId,
+    required Set<String> focusedPathNodeIds,
+  }) {
+    if (_focusedNodeId == focusedNodeId &&
+        _focusedPathNodeIds.length == focusedPathNodeIds.length &&
+        _focusedPathNodeIds.containsAll(focusedPathNodeIds)) {
+      return;
+    }
+    _focusedNodeId = focusedNodeId;
+    _focusedPathNodeIds = Set<String>.unmodifiable(focusedPathNodeIds);
+    notifyListeners();
+  }
+
+  /// Updates the tracked legend expanded state from [ByNodeGraph].
+  void updateLegendState(bool isExpanded) {
+    if (_isLegendExpanded == isExpanded) return;
+    _isLegendExpanded = isExpanded;
+    notifyListeners();
+  }
 
   /// Attaches internal state callbacks from [ByNodeGraph].
   void attach({
@@ -25,6 +70,9 @@ class ByNodeGraphController extends ChangeNotifier {
     required VoidCallback onExpandAll,
     required VoidCallback onCollapseAll,
     required VoidCallback onDismissTooltip,
+    VoidCallback? onClearFocus,
+    VoidCallback? onToggleLegend,
+    void Function(bool expanded)? onSetLegendExpanded,
   }) {
     _focusCallback = onFocusNode;
     _resetZoomCallback = onResetZoom;
@@ -34,6 +82,9 @@ class ByNodeGraphController extends ChangeNotifier {
     _expandAllCallback = onExpandAll;
     _collapseAllCallback = onCollapseAll;
     _dismissTooltipCallback = onDismissTooltip;
+    _clearFocusCallback = onClearFocus;
+    _toggleLegendCallback = onToggleLegend;
+    _setLegendExpandedCallback = onSetLegendExpanded;
   }
 
   /// Detaches internal state callbacks when [ByNodeGraph] unmounts.
@@ -46,6 +97,9 @@ class ByNodeGraphController extends ChangeNotifier {
     _expandAllCallback = null;
     _collapseAllCallback = null;
     _dismissTooltipCallback = null;
+    _clearFocusCallback = null;
+    _toggleLegendCallback = null;
+    _setLegendExpandedCallback = null;
   }
 
   /// Centers the viewport on the visible node with [id].
@@ -72,6 +126,16 @@ class ByNodeGraphController extends ChangeNotifier {
 
   /// Dismisses any currently visible node-tap tooltip.
   void dismissTooltip() => _dismissTooltipCallback?.call();
+
+  /// Clears the currently focused node and correlation path highlight.
+  void clearFocus() => _clearFocusCallback?.call();
+
+  /// Toggles the legend overlay between expanded and collapsed states.
+  void toggleLegend() => _toggleLegendCallback?.call();
+
+  /// Explicitly expands or collapses the legend overlay.
+  void setLegendExpanded(bool expanded) =>
+      _setLegendExpandedCallback?.call(expanded);
 
   @override
   void dispose() {

@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Configuration for the floating canvas zoom/fit action panel on [ByNodeGraph].
@@ -7,7 +8,7 @@ class ByGraphControlsConfig {
 
   /// Alignment of the controls panel within the graph viewport.
   ///
-  /// Defaults to [Alignment.bottomRight].
+  /// Defaults to [Alignment.bottomLeft].
   final AlignmentGeometry alignment;
 
   /// Padding from the viewport edges. Defaults to `EdgeInsets.all(12)`.
@@ -34,10 +35,14 @@ class ByGraphControlsConfig {
   /// Whether to include an additional Reset Zoom (1:1) button. Defaults to `false`.
   final bool showResetZoomButton;
 
+  /// Whether to include a toggle button to expand/collapse the legend overlay
+  /// when a legend is configured. Defaults to `true`.
+  final bool showLegendToggleButton;
+
   /// Creates a [ByGraphControlsConfig].
   const ByGraphControlsConfig({
     this.enabled = true,
-    this.alignment = Alignment.bottomRight,
+    this.alignment = Alignment.bottomLeft,
     this.padding = const EdgeInsets.all(12),
     this.axis = Axis.vertical,
     this.backgroundColor,
@@ -46,5 +51,6 @@ class ByGraphControlsConfig {
     this.borderRadius = 12.0,
     this.buttonSize = 36.0,
     this.showResetZoomButton = false,
+    this.showLegendToggleButton = true,
   });
 }
