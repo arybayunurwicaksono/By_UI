@@ -1,18 +1,32 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+/// Growth direction of the hierarchy tree in [ByNodeGraph].
+enum ByGraphDirection {
+  /// Parent on the left, children expand to the right (default).
+  horizontal,
+
+  /// Parent on top, children expand downwards (ideal for family trees and org charts).
+  vertical,
+}
+
 /// Layout, canvas, grid, and viewport configuration for [ByNodeGraph].
 class ByGraphConfig {
+  /// Growth direction of the tree layout. Defaults to [ByGraphDirection.horizontal].
+  final ByGraphDirection direction;
+
   /// Fixed width of each node container. Defaults to `220.0`.
   final double nodeWidth;
 
   /// Fixed height of each node container. Defaults to `56.0`.
   final double nodeHeight;
 
-  /// Horizontal gap between parent and child columns. Defaults to `120.0`.
+  /// Horizontal gap between parent and child columns in [ByGraphDirection.horizontal],
+  /// or between sibling subtrees in [ByGraphDirection.vertical]. Defaults to `120.0`.
   final double horizontalSpacing;
 
-  /// Vertical gap between sibling subtrees. Defaults to `24.0`.
+  /// Vertical gap between sibling subtrees in [ByGraphDirection.horizontal],
+  /// or between parent and child rows in [ByGraphDirection.vertical]. Defaults to `24.0`.
   final double verticalSpacing;
 
   /// Animation duration when nodes reposition after expand/collapse.
@@ -61,6 +75,7 @@ class ByGraphConfig {
 
   /// Creates a [ByGraphConfig].
   const ByGraphConfig({
+    this.direction = ByGraphDirection.horizontal,
     this.nodeWidth = 220.0,
     this.nodeHeight = 56.0,
     this.horizontalSpacing = 120.0,

@@ -2,10 +2,10 @@ import 'dart:ui';
 import '../models/by_graph_config.dart';
 import '../models/by_node.dart';
 
-/// Collision-free 2-pass horizontal tree layout engine for [ByNodeGraph].
+/// Collision-free 2-pass tree layout engine for [ByNodeGraph].
 ///
-/// Pass 1 (Bottom-Up) computes each node's `subtreeHeight`.
-/// Pass 2 (Top-Down) assigns each node's `position` without overlap.
+/// Supports both [ByGraphDirection.horizontal] (left-to-right) and
+/// [ByGraphDirection.vertical] (top-to-bottom).
 class ByLayoutEngine {
   /// Layout geometry configuration.
   final ByGraphConfig config;
@@ -20,10 +20,20 @@ class ByLayoutEngine {
     ByNode<T> root, {
     Offset startOffset = const Offset(50, 50),
   }) {
+    if (config.direction == ByGraphDirection.vertical) {
+      return _calculateVerticalLayout(root, startOffset: startOffset);
+    }
+    return _calculateHorizontalLayout(root, startOffset: startOffset);
+  }
+
+  Size _calculateHorizontalLayout<T>(
+    ByNode<T> root, {
+    required Offset startOffset,
+  }) {
     _calculateSubtreeHeight(root);
 
     double maxX = 0;
-    _assignCoordinates(
+    _assignHorizontalCoordinates(
       node: root,
       depth: 0,
       topY: startOffset.dy,
@@ -36,6 +46,29 @@ class ByLayoutEngine {
     return Size(
       maxX + config.nodeWidth + 100,
       root.subtreeHeight + (startOffset.dy * 2),
+    );
+  }
+
+  Size _calculateVerticalLayout<T>(
+    ByNode<T> root, {
+    required Offset startOffset,
+  }) {
+    _calculateSubtreeWidth(root);
+
+    double maxY = 0;
+    _assignVerticalCoordinates(
+      node: root,
+      depth: 0,
+      leftX: startOffset.dx,
+      startY: startOffset.dy,
+      onMaxY: (y) {
+        if (y > maxY) maxY = y;
+      },
+    );
+
+    return Size(
+      root.subtreeWidth + (startOffset.dx * 2),
+      maxY + config.nodeHeight + 100,
     );
   }
 
@@ -58,7 +91,26 @@ class ByLayoutEngine {
     return node.subtreeHeight;
   }
 
-  void _assignCoordinates<T>({
+  double _calculateSubtreeWidth<T>(ByNode<T> node) {
+    if (!node.isExpanded || node.children.isEmpty) {
+      node.subtreeWidth = config.nodeWidth;
+      return node.subtreeWidth;
+    }
+
+    double totalWidth = 0;
+    for (int i = 0; i < node.children.length; i++) {
+      totalWidth += _calculateSubtreeWidth(node.children[i]);
+      if (i < node.children.length - 1) {
+        totalWidth += config.horizontalSpacing;
+      }
+    }
+
+    node.subtreeWidth =
+        totalWidth < config.nodeWidth ? config.nodeWidth : totalWidth;
+    return node.subtreeWidth;
+  }
+
+  void _assignHorizontalCoordinates<T>({
     required ByNode<T> node,
     required int depth,
     required double topY,
@@ -76,7 +128,7 @@ class ByLayoutEngine {
 
     double currentY = topY;
     for (final child in node.children) {
-      _assignCoordinates(
+      _assignHorizontalCoordinates(
         node: child,
         depth: depth + 1,
         topY: currentY,
@@ -84,6 +136,35 @@ class ByLayoutEngine {
         onMaxX: onMaxX,
       );
       currentY += child.subtreeHeight + config.verticalSpacing;
+    }
+  }
+
+  void _assignVerticalCoordinates<T>({
+    required ByNode<T> node,
+    required int depth,
+    required double leftX,
+    required double startY,
+    required void Function(double y) onMaxY,
+  }) {
+    final double x = leftX + (node.subtreeWidth / 2) - (config.nodeWidth / 2);
+    final double y =
+        startY + depth * (config.nodeHeight + config.verticalSpacing);
+
+    node.position = Offset(x, y);
+    onMaxY(y);
+
+    if (!node.isExpanded || node.children.isEmpty) return;
+
+    double currentX = leftX;
+    for (final child in node.children) {
+      _assignVerticalCoordinates(
+        node: child,
+        depth: depth + 1,
+        leftX: currentX,
+        startY: startY,
+        onMaxY: onMaxY,
+      );
+      currentX += child.subtreeWidth + config.horizontalSpacing;
     }
   }
 }

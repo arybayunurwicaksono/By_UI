@@ -53,6 +53,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
   int _activePresetIndex = 0;
 
   // Geometry
+  ByGraphDirection _direction = ByGraphDirection.horizontal;
   double _nodeWidth = 210.0;
   double _nodeHeight = 58.0;
   double _horizontalSpacing = 110.0;
@@ -108,6 +109,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     final preset = switch (index) {
       1 => NodeGraphSampleFactory.buildOrgHierarchyPreset(),
       2 => NodeGraphSampleFactory.buildServiceFlowPreset(),
+      3 => NodeGraphSampleFactory.buildFamilyTreePreset(),
       _ => NodeGraphSampleFactory.buildCallTracePreset(),
     };
     _rootNode = preset.root;
@@ -115,6 +117,15 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     _activePresetIndex = index;
     _selectedNodeTitle = null;
     _focusedNodeId = null;
+    if (index == 3) {
+      _direction = ByGraphDirection.vertical;
+      _horizontalSpacing = 36.0;
+      _verticalSpacing = 84.0;
+    } else {
+      _direction = ByGraphDirection.horizontal;
+      _horizontalSpacing = 110.0;
+      _verticalSpacing = 24.0;
+    }
   }
 
   void _resetToDefaults() {
@@ -151,7 +162,8 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accentColor = _accentOptions[_selectedAccentIndex].color ?? AppColors.primary;
+    final accentColor =
+        _accentOptions[_selectedAccentIndex].color ?? AppColors.primary;
 
     return PopScope(
       canPop: !_isMaximized,
@@ -232,7 +244,8 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                     // Layer 1: Active Configuration Preview
                     ByShowcasePreviewCard(
                       icon: Icons.account_tree_rounded,
-                      subtitle: 'Live metrics for ByNodeGraph configuration state',
+                      subtitle:
+                          'Live metrics for ByNodeGraph configuration state',
                       description: _selectedNodeTitle != null
                           ? 'Selected node: $_selectedNodeTitle'
                           : 'Pan 2D canvas freely, zoom, or tap nodes & expand buttons.',
@@ -243,7 +256,9 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                         ),
                         ByMetricBadge(
                           label: 'Grid',
-                          value: _showGrid ? '${_gridSpacing.toInt()}px' : 'OFF',
+                          value: _showGrid
+                              ? '${_gridSpacing.toInt()}px'
+                              : 'OFF',
                         ),
                         ByMetricBadge(
                           label: 'Pulse',
@@ -273,6 +288,12 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           themeColor: accentColor,
                           isSelected: _activePresetIndex == 2,
                           onTap: () => setState(() => _loadPreset(2)),
+                        ),
+                        ByShowcasePresetItem(
+                          label: 'Family Tree',
+                          themeColor: accentColor,
+                          isSelected: _activePresetIndex == 3,
+                          onTap: () => setState(() => _loadPreset(3)),
                         ),
                       ],
                     ),
@@ -321,7 +342,10 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.code_rounded, size: 18),
+                                  icon: const Icon(
+                                    Icons.code_rounded,
+                                    size: 18,
+                                  ),
                                   tooltip: 'View Code',
                                   onPressed: () => _showCodeDialog(context),
                                 ),
@@ -345,7 +369,11 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                               ],
                             ),
                           ),
-                          Divider(height: 1, thickness: 1, color: colors.border),
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: colors.border,
+                          ),
                           SizedBox(
                             height: 340,
                             child: _buildGraphWidget(
@@ -389,9 +417,8 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           subtitle:
                               'Closes active node tooltip when tapping empty canvas area',
                           value: _dismissTooltipOnTapOutside,
-                          onChanged: (val) => setState(
-                            () => _dismissTooltipOnTapOutside = val,
-                          ),
+                          onChanged: (val) =>
+                              setState(() => _dismissTooltipOnTapOutside = val),
                         ),
                         const SizedBox(height: 8),
                         ByShowcaseSwitchTile(
@@ -470,6 +497,39 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                       title: '3. CANVAS & LAYOUT GEOMETRY',
                       icon: Icons.straighten_rounded,
                       children: [
+                        Text(
+                          'Layout Direction:',
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ByShowcaseChoiceChip(
+                                label: 'Horizontal',
+                                isSelected:
+                                    _direction == ByGraphDirection.horizontal,
+                                onTap: () => setState(
+                                  () =>
+                                      _direction = ByGraphDirection.horizontal,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ByShowcaseChoiceChip(
+                                label: 'Vertical (Family Tree)',
+                                isSelected:
+                                    _direction == ByGraphDirection.vertical,
+                                onTap: () => setState(
+                                  () => _direction = ByGraphDirection.vertical,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         ByShowcaseSliderTile(
                           label: 'Node Width:',
                           valueText: '${_nodeWidth.toInt()}px',
@@ -484,9 +544,9 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           label: 'Horizontal Spacing:',
                           valueText: '${_horizontalSpacing.toInt()}px',
                           value: _horizontalSpacing,
-                          min: 60.0,
+                          min: 24.0,
                           max: 180.0,
-                          divisions: 12,
+                          divisions: 13,
                           onChanged: (val) =>
                               setState(() => _horizontalSpacing = val),
                         ),
@@ -496,7 +556,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           valueText: '${_verticalSpacing.toInt()}px',
                           value: _verticalSpacing,
                           min: 12.0,
-                          max: 48.0,
+                          max: 120.0,
                           divisions: 9,
                           onChanged: (val) =>
                               setState(() => _verticalSpacing = val),
@@ -536,8 +596,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           subtitle:
                               'Displays collapsible legend card and toggle button in action panel',
                           value: _showLegend,
-                          onChanged: (val) =>
-                              setState(() => _showLegend = val),
+                          onChanged: (val) => setState(() => _showLegend = val),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -681,7 +740,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
   }) {
     final loadingBorderColor =
         _loadingBorderColorOptions[_selectedLoadingBorderColorIndex].color ??
-            Colors.white;
+        Colors.white;
 
     return ByNodeGraph<NodeGraphSampleData>(
       rootNode: _rootNode,
@@ -735,6 +794,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
         dismissOnTapOutside: _dismissTooltipOnTapOutside,
       ),
       config: ByGraphConfig(
+        direction: _direction,
         nodeWidth: _nodeWidth,
         nodeHeight: _nodeHeight,
         horizontalSpacing: _horizontalSpacing,
@@ -790,9 +850,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
             const SizedBox(height: 4),
             Text(
               '${node.data.subtitle} • ${node.data.metric}',
-              style: AppTextStyle.caption.copyWith(
-                color: colors.textSecondary,
-              ),
+              style: AppTextStyle.caption.copyWith(color: colors.textSecondary),
             ),
             const SizedBox(height: 4),
             Text(
@@ -806,18 +864,19 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
         );
       },
       nodeBuilder: (context, node) {
-        final bool isFocused =
-            _enableNodeFocus && _focusedNodeId == node.id;
-        final bool isInPath = _enableNodeFocus &&
+        final bool isFocused = _enableNodeFocus && _focusedNodeId == node.id;
+        final bool isInPath =
+            _enableNodeFocus &&
             _focusedNodeId != null &&
             _graphController.isNodeInFocusedPath(node.id);
-        final Color defaultBorderCol =
-            isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+        final Color defaultBorderCol = isDark
+            ? const Color(0xFF334155)
+            : const Color(0xFFCBD5E1);
         final Color borderCol = (node.data.isRoot || isFocused)
             ? accentColor
             : (isInPath
-                ? accentColor.withValues(alpha: 0.65)
-                : defaultBorderCol);
+                  ? accentColor.withValues(alpha: 0.65)
+                  : defaultBorderCol);
         final Color cardBgCol = isFocused
             ? Color.alphaBlend(
                 accentColor.withValues(alpha: isDark ? 0.24 : 0.14),
@@ -880,8 +939,9 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                       style: AppTextStyle.caption.copyWith(
                         color: noteCol,
                         fontSize: 10,
-                        fontWeight:
-                            isFocused ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight: isFocused
+                            ? FontWeight.w600
+                            : FontWeight.normal,
                       ),
                     ),
                   ],
@@ -928,12 +988,17 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       buffer.writeln('  focusedEdgeColor: Colors.indigo,');
     }
     buffer.writeln('  config: const ByGraphConfig(');
+    if (_direction != ByGraphDirection.horizontal) {
+      buffer.writeln('    direction: ByGraphDirection.vertical,');
+    }
     buffer.writeln('    nodeWidth: ${_nodeWidth.toStringAsFixed(0)},');
     buffer.writeln('    nodeHeight: ${_nodeHeight.toStringAsFixed(0)},');
     buffer.writeln(
       '    horizontalSpacing: ${_horizontalSpacing.toStringAsFixed(0)},',
     );
-    buffer.writeln('    verticalSpacing: ${_verticalSpacing.toStringAsFixed(0)},');
+    buffer.writeln(
+      '    verticalSpacing: ${_verticalSpacing.toStringAsFixed(0)},',
+    );
     buffer.writeln('    gridSpacing: ${_gridSpacing.toStringAsFixed(0)},');
     buffer.writeln('    showEdgeArrows: $_showEdgeArrows,');
     buffer.writeln('  ),');

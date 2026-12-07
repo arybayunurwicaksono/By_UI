@@ -166,18 +166,37 @@ class ByEdgePainter extends CustomPainter {
     required Paint arrowPaint,
     Color? accentLabelColor,
   }) {
-    final start = Offset(
-      sourcePos.dx + config.nodeWidth,
-      sourcePos.dy + (config.nodeHeight / 2),
-    );
-    final end = Offset(
-      targetPos.dx,
-      targetPos.dy + (config.nodeHeight / 2),
-    );
+    final bool isVertical = config.direction == ByGraphDirection.vertical;
+    final Offset start;
+    final Offset end;
+    final Offset ctrl1;
+    final Offset ctrl2;
 
-    final dx = (end.dx - start.dx).abs() * 0.5;
-    final ctrl1 = Offset(start.dx + dx, start.dy);
-    final ctrl2 = Offset(end.dx - dx, end.dy);
+    if (isVertical) {
+      start = Offset(
+        sourcePos.dx + (config.nodeWidth / 2),
+        sourcePos.dy + config.nodeHeight,
+      );
+      end = Offset(
+        targetPos.dx + (config.nodeWidth / 2),
+        targetPos.dy,
+      );
+      final dy = (end.dy - start.dy).abs() * 0.5;
+      ctrl1 = Offset(start.dx, start.dy + dy);
+      ctrl2 = Offset(end.dx, end.dy - dy);
+    } else {
+      start = Offset(
+        sourcePos.dx + config.nodeWidth,
+        sourcePos.dy + (config.nodeHeight / 2),
+      );
+      end = Offset(
+        targetPos.dx,
+        targetPos.dy + (config.nodeHeight / 2),
+      );
+      final dx = (end.dx - start.dx).abs() * 0.5;
+      ctrl1 = Offset(start.dx + dx, start.dy);
+      ctrl2 = Offset(end.dx - dx, end.dy);
+    }
 
     final path = Path()
       ..moveTo(start.dx, start.dy)
@@ -206,15 +225,31 @@ class ByEdgePainter extends CustomPainter {
     required String? label,
     required Paint strokePaint,
   }) {
-    final bool sourceAbove = sourcePos.dy <= targetPos.dy;
-    final start = Offset(
-      sourcePos.dx + (config.nodeWidth / 2),
-      sourceAbove ? sourcePos.dy + config.nodeHeight : sourcePos.dy,
-    );
-    final end = Offset(
-      targetPos.dx + (config.nodeWidth / 2),
-      sourceAbove ? targetPos.dy : targetPos.dy + config.nodeHeight,
-    );
+    final bool isVertical = config.direction == ByGraphDirection.vertical;
+    final Offset start;
+    final Offset end;
+
+    if (isVertical) {
+      final bool sourceLeft = sourcePos.dx <= targetPos.dx;
+      start = Offset(
+        sourceLeft ? sourcePos.dx + config.nodeWidth : sourcePos.dx,
+        sourcePos.dy + (config.nodeHeight / 2),
+      );
+      end = Offset(
+        sourceLeft ? targetPos.dx : targetPos.dx + config.nodeWidth,
+        targetPos.dy + (config.nodeHeight / 2),
+      );
+    } else {
+      final bool sourceAbove = sourcePos.dy <= targetPos.dy;
+      start = Offset(
+        sourcePos.dx + (config.nodeWidth / 2),
+        sourceAbove ? sourcePos.dy + config.nodeHeight : sourcePos.dy,
+      );
+      end = Offset(
+        targetPos.dx + (config.nodeWidth / 2),
+        sourceAbove ? targetPos.dy : targetPos.dy + config.nodeHeight,
+      );
+    }
 
     const double dashLength = 5.0;
     const double gapLength = 4.0;

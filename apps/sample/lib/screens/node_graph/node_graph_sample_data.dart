@@ -23,7 +23,7 @@ class NodeGraphSampleFactory {
   const NodeGraphSampleFactory._();
 
   static ({ByNode<NodeGraphSampleData> root, List<ByEdge> edges})
-      buildCallTracePreset() {
+  buildCallTracePreset() {
     final n1a1 = ByNode<NodeGraphSampleData>(
       id: 'n1a_1',
       data: const NodeGraphSampleData(
@@ -255,7 +255,7 @@ class NodeGraphSampleFactory {
   }
 
   static ({ByNode<NodeGraphSampleData> root, List<ByEdge> edges})
-      buildOrgHierarchyPreset() {
+  buildOrgHierarchyPreset() {
     final feUi = ByNode<NodeGraphSampleData>(
       id: 'fe_ui',
       data: const NodeGraphSampleData(
@@ -460,7 +460,7 @@ class NodeGraphSampleFactory {
   }
 
   static ({ByNode<NodeGraphSampleData> root, List<ByEdge> edges})
-      buildServiceFlowPreset() {
+  buildServiceFlowPreset() {
     final dbRead = ByNode<NodeGraphSampleData>(
       id: 'db_read',
       data: const NodeGraphSampleData(
@@ -623,6 +623,116 @@ class NodeGraphSampleFactory {
         sourceId: 'billing',
         targetId: 'notify',
         label: 'receipt',
+        type: ByEdgeType.lateral,
+      ),
+    ];
+
+    return (root: root, edges: edges);
+  }
+
+  static ({ByNode<NodeGraphSampleData> root, List<ByEdge> edges})
+  buildFamilyTreePreset() {
+    final cucu1 = ByNode<NodeGraphSampleData>(
+      id: 'fam_cucu_1',
+      data: const NodeGraphSampleData(
+        title: 'Raka Pratama',
+        subtitle: 'Gen 3 • Putra',
+        metric: '2016',
+        icon: Icons.child_care_rounded,
+      ),
+    );
+    final cucu2 = ByNode<NodeGraphSampleData>(
+      id: 'fam_cucu_2',
+      data: const NodeGraphSampleData(
+        title: 'Nadia Pratama',
+        subtitle: 'Gen 3 • Putri',
+        metric: '2019',
+        icon: Icons.child_care_rounded,
+      ),
+    );
+    final cucu3 = ByNode<NodeGraphSampleData>(
+      id: 'fam_cucu_3',
+      data: const NodeGraphSampleData(
+        title: 'Bima Kusuma',
+        subtitle: 'Gen 3 • Putra',
+        metric: '2018',
+        icon: Icons.child_care_rounded,
+      ),
+    );
+    final cucu4 = ByNode<NodeGraphSampleData>(
+      id: 'fam_cucu_4',
+      data: const NodeGraphSampleData(
+        title: 'Tari Wijaya',
+        subtitle: 'Gen 3 • Putri',
+        metric: '2021',
+        icon: Icons.child_care_rounded,
+      ),
+    );
+
+    final anak1 = ByNode<NodeGraphSampleData>(
+      id: 'fam_anak_1',
+      isExpanded: true,
+      data: const NodeGraphSampleData(
+        title: 'Budi Pratama',
+        subtitle: 'Gen 2 • Anak ke-1',
+        metric: '1988',
+        icon: Icons.person_rounded,
+      ),
+      children: [cucu1, cucu2],
+    );
+    final anak2 = ByNode<NodeGraphSampleData>(
+      id: 'fam_anak_2',
+      isExpanded: true,
+      data: const NodeGraphSampleData(
+        title: 'Sari Kusuma',
+        subtitle: 'Gen 2 • Anak ke-2',
+        metric: '1991',
+        icon: Icons.person_rounded,
+      ),
+      children: [cucu3],
+    );
+    final anak3 = ByNode<NodeGraphSampleData>(
+      id: 'fam_anak_3',
+      data: const NodeGraphSampleData(
+        title: 'Dimas Wijaya',
+        subtitle: 'Gen 2 • Anak ke-3',
+        metric: '1995',
+        icon: Icons.person_rounded,
+      ),
+      children: [cucu4],
+    );
+
+    final root = ByNode<NodeGraphSampleData>(
+      id: 'fam_root',
+      isExpanded: true,
+      data: const NodeGraphSampleData(
+        title: 'Hendra & Dewi',
+        subtitle: 'Gen 1 • Leluhur Utama',
+        metric: '1962',
+        icon: Icons.family_restroom_rounded,
+        isRoot: true,
+      ),
+      children: [anak1, anak2, anak3],
+    );
+
+    const edges = [
+      ByEdge(sourceId: 'fam_root', targetId: 'fam_anak_1', label: 'putra'),
+      ByEdge(sourceId: 'fam_root', targetId: 'fam_anak_2', label: 'putri'),
+      ByEdge(sourceId: 'fam_root', targetId: 'fam_anak_3', label: 'putra'),
+      ByEdge(sourceId: 'fam_anak_1', targetId: 'fam_cucu_1', label: 'anak'),
+      ByEdge(sourceId: 'fam_anak_1', targetId: 'fam_cucu_2', label: 'anak'),
+      ByEdge(sourceId: 'fam_anak_2', targetId: 'fam_cucu_3', label: 'anak'),
+      ByEdge(sourceId: 'fam_anak_3', targetId: 'fam_cucu_4', label: 'anak'),
+      ByEdge(
+        sourceId: 'fam_anak_1',
+        targetId: 'fam_anak_2',
+        label: 'saudara',
+        type: ByEdgeType.lateral,
+      ),
+      ByEdge(
+        sourceId: 'fam_anak_2',
+        targetId: 'fam_anak_3',
+        label: 'saudara',
         type: ByEdgeType.lateral,
       ),
     ];

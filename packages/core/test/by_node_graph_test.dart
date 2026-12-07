@@ -817,5 +817,121 @@ void main() {
 
       controller.dispose();
     });
+
+    test(
+        'ByLayoutEngine vertical layout centers parent horizontally above children without overlap',
+        () {
+      const config = ByGraphConfig(
+        direction: ByGraphDirection.vertical,
+        nodeWidth: 160,
+        nodeHeight: 50,
+        horizontalSpacing: 30,
+        verticalSpacing: 60,
+      );
+      const engine = ByLayoutEngine(config);
+
+      final c1 = ByNode<String>(id: 'c1', data: 'Child 1');
+      final c2 = ByNode<String>(id: 'c2', data: 'Child 2');
+      final c3 = ByNode<String>(id: 'c3', data: 'Child 3');
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Parent',
+        isExpanded: true,
+        children: [c1, c2, c3],
+      );
+
+      final size = engine.calculateLayout(root);
+
+      // 3 children of width 160 with 2 gaps of 30 => 540 subtree width
+      expect(root.subtreeWidth, 540);
+      expect(size.width, 540 + 100);
+      // Children share the same y row below parent
+      expect(c1.position.dy, root.position.dy + 50 + 60);
+      expect(c2.position.dy, c1.position.dy);
+      expect(c3.position.dy, c1.position.dy);
+      // Siblings are laid out left-to-right without overlap
+      expect(c2.position.dx, c1.position.dx + 160 + 30);
+      expect(c3.position.dx, c2.position.dx + 160 + 30);
+      // Parent is horizontally centered above children
+      expect(root.position.dx, c2.position.dx);
+    });
+
+    testWidgets(
+        'ByNodeGraph vertical direction renders top-to-bottom and expands child downwards',
+        (tester) async {
+      final controller = ByNodeGraphController();
+      final grandchild = ByNode<String>(id: 'gc1', data: 'Grandchild');
+      final child1 = ByNode<String>(
+        id: 'c1',
+        data: 'Child 1',
+        children: [grandchild],
+      );
+      final child2 = ByNode<String>(id: 'c2', data: 'Child 2');
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Grandparent',
+        isExpanded: true,
+        children: [child1, child2],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 800,
+              height: 600,
+              child: ByNodeGraph<String>(
+                controller: controller,
+                rootNode: root,
+                config: const ByGraphConfig(
+                  direction: ByGraphDirection.vertical,
+                  nodeWidth: 160,
+                  nodeHeight: 52,
+                  horizontalSpacing: 32,
+                  verticalSpacing: 64,
+                ),
+                edges: const [
+                  ByEdge(sourceId: 'root', targetId: 'c1'),
+                  ByEdge(sourceId: 'root', targetId: 'c2'),
+                  ByEdge(
+                    sourceId: 'c1',
+                    targetId: 'c2',
+                    label: 'sibling',
+                    type: ByEdgeType.lateral,
+                  ),
+                  ByEdge(sourceId: 'c1', targetId: 'gc1'),
+                ],
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Grandparent'), findsOneWidget);
+      expect(find.text('Child 1'), findsOneWidget);
+      expect(find.text('Child 2'), findsOneWidget);
+      expect(find.text('Grandchild'), findsNothing);
+
+      final parentPos = tester.getCenter(find.text('Grandparent'));
+      final child1Pos = tester.getCenter(find.text('Child 1'));
+      final child2Pos = tester.getCenter(find.text('Child 2'));
+      expect(child1Pos.dy, greaterThan(parentPos.dy));
+      expect(child2Pos.dy, closeTo(child1Pos.dy, 1.0));
+      expect(child2Pos.dx, greaterThan(child1Pos.dx));
+
+      // Expand Child 1 via its bottom-center expand button
+      final expandIcons = find.byIcon(Icons.add);
+      expect(expandIcons, findsOneWidget);
+      await tester.tap(expandIcons.first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Grandchild'), findsOneWidget);
+      final grandchildPos = tester.getCenter(find.text('Grandchild'));
+      expect(grandchildPos.dy, greaterThan(child1Pos.dy));
+
+      controller.dispose();
+    });
   });
 }

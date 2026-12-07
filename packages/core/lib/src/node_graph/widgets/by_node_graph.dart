@@ -1135,17 +1135,29 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     final link = _nodeLinks.putIfAbsent(node.id, () => LayerLink());
     final isLoading = node.isLoading || _loadingNodeIds.contains(node.id);
 
-    // Expand the AnimatedPositioned hit-test box to fully enclose the corner
+    final bool isVertical = cfg.direction == ByGraphDirection.vertical;
+
+    // Expand the AnimatedPositioned hit-test box to fully enclose the
     // expand/collapse button so taps on its outer edge are never clipped.
-    final double topPad =
-        shouldShowExpandIcon ? math.max(0.0, -expandCfg.offset.dy) : 0.0;
-    final double rightPad =
-        shouldShowExpandIcon ? math.max(0.0, expandCfg.offset.dx) : 0.0;
+    final double topPad = shouldShowExpandIcon && !isVertical
+        ? math.max(0.0, -expandCfg.offset.dy)
+        : 0.0;
+    final double rightPad = shouldShowExpandIcon
+        ? (isVertical
+            ? math.max(0.0, (expandCfg.size - cfg.nodeWidth) / 2)
+            : math.max(0.0, expandCfg.offset.dx))
+        : 0.0;
     final double bottomPad = shouldShowExpandIcon
-        ? math.max(0.0, expandCfg.offset.dy + expandCfg.size - cfg.nodeHeight)
+        ? (isVertical
+            ? expandCfg.size / 2
+            : math.max(
+                0.0, expandCfg.offset.dy + expandCfg.size - cfg.nodeHeight))
         : 0.0;
     final double leftPad = shouldShowExpandIcon
-        ? math.max(0.0, expandCfg.size - expandCfg.offset.dx - cfg.nodeWidth)
+        ? (isVertical
+            ? math.max(0.0, (expandCfg.size - cfg.nodeWidth) / 2)
+            : math.max(
+                0.0, expandCfg.size - expandCfg.offset.dx - cfg.nodeWidth))
         : 0.0;
 
     return AnimatedPositioned(
@@ -1185,8 +1197,13 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
             ),
             if (shouldShowExpandIcon)
               Positioned(
-                right: rightPad - expandCfg.offset.dx,
-                top: topPad + expandCfg.offset.dy,
+                left: isVertical
+                    ? leftPad + (cfg.nodeWidth - expandCfg.size) / 2
+                    : null,
+                right: isVertical ? null : rightPad - expandCfg.offset.dx,
+                top: isVertical
+                    ? topPad + cfg.nodeHeight - (expandCfg.size / 2)
+                    : topPad + expandCfg.offset.dy,
                 child: ByExpandPulseButton(
                   isExpanded: node.isExpanded,
                   isLoading: isLoading,

@@ -28,6 +28,9 @@ class ByNode<T> {
   /// Computed vertical height of this node's subtree (populated by [ByLayoutEngine]).
   double subtreeHeight = 0;
 
+  /// Computed horizontal width of this node's subtree (populated by [ByLayoutEngine]).
+  double subtreeWidth = 0;
+
   /// Creates a [ByNode].
   ByNode({
     required this.id,
