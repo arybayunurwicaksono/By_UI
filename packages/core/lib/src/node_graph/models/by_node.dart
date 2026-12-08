@@ -11,6 +11,12 @@ class ByNode<T> {
   /// Child nodes connected hierarchically to this node.
   final List<ByNode<T>> children;
 
+  /// Optional partner/spouse nodes placed beside this node at the same depth.
+  final List<ByNode<T>> partners;
+
+  /// Whether [partners] are currently visible alongside this node.
+  bool showPartners;
+
   /// Whether this node's children are currently expanded.
   bool isExpanded;
 
@@ -36,11 +42,17 @@ class ByNode<T> {
     required this.id,
     required this.data,
     List<ByNode<T>>? children,
+    List<ByNode<T>>? partners,
+    this.showPartners = true,
     this.isExpanded = false,
     this.isLoading = false,
     this.showExpandIcon,
-  }) : children = children ?? <ByNode<T>>[];
+  })  : children = children ?? <ByNode<T>>[],
+        partners = partners ?? <ByNode<T>>[];
 
   /// Whether this node has one or more child nodes.
   bool get hasChildren => children.isNotEmpty;
+
+  /// Whether this node has one or more partner/spouse nodes.
+  bool get hasPartners => partners.isNotEmpty;
 }

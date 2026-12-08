@@ -54,6 +54,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
 
   // Geometry
   ByGraphDirection _direction = ByGraphDirection.horizontal;
+  ByEdgeStyle _edgeStyle = ByEdgeStyle.bezier;
   double _nodeWidth = 210.0;
   double _nodeHeight = 58.0;
   double _horizontalSpacing = 110.0;
@@ -119,10 +120,12 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     _focusedNodeId = null;
     if (index == 3) {
       _direction = ByGraphDirection.vertical;
+      _edgeStyle = ByEdgeStyle.orthogonal;
       _horizontalSpacing = 36.0;
       _verticalSpacing = 84.0;
     } else {
       _direction = ByGraphDirection.horizontal;
+      _edgeStyle = ByEdgeStyle.bezier;
       _horizontalSpacing = 110.0;
       _verticalSpacing = 24.0;
     }
@@ -530,6 +533,37 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
+                        Text(
+                          'Edge Style:',
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ByShowcaseChoiceChip(
+                                label: 'Bezier',
+                                isSelected: _edgeStyle == ByEdgeStyle.bezier,
+                                onTap: () => setState(
+                                  () => _edgeStyle = ByEdgeStyle.bezier,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ByShowcaseChoiceChip(
+                                label: 'Orthogonal (Pedigree)',
+                                isSelected:
+                                    _edgeStyle == ByEdgeStyle.orthogonal,
+                                onTap: () => setState(
+                                  () => _edgeStyle = ByEdgeStyle.orthogonal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         ByShowcaseSliderTile(
                           label: 'Node Width:',
                           valueText: '${_nodeWidth.toInt()}px',
@@ -795,6 +829,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       ),
       config: ByGraphConfig(
         direction: _direction,
+        edgeStyle: _edgeStyle,
         nodeWidth: _nodeWidth,
         nodeHeight: _nodeHeight,
         horizontalSpacing: _horizontalSpacing,
@@ -990,6 +1025,9 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
     buffer.writeln('  config: const ByGraphConfig(');
     if (_direction != ByGraphDirection.horizontal) {
       buffer.writeln('    direction: ByGraphDirection.vertical,');
+    }
+    if (_edgeStyle != ByEdgeStyle.bezier) {
+      buffer.writeln('    edgeStyle: ByEdgeStyle.orthogonal,');
     }
     buffer.writeln('    nodeWidth: ${_nodeWidth.toStringAsFixed(0)},');
     buffer.writeln('    nodeHeight: ${_nodeHeight.toStringAsFixed(0)},');

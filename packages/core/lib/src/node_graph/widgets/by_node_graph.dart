@@ -212,6 +212,7 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
   Map<String, Offset> _previousPositions = {};
   Map<String, Offset> _currentPositions = {};
   List<ByNode<T>> _visibleNodes = [];
+  Map<String, List<String>> _partnerLinks = {};
   Size _graphSize = Size.zero;
   String? _activeTooltipNodeId;
   String? _focusedNodeId;
@@ -304,8 +305,10 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     _graphSize = engine.calculateLayout(widget.rootNode);
 
     final collected = <ByNode<T>>[];
-    _collectVisibleNodes(widget.rootNode, collected);
+    final partnerLinks = <String, List<String>>{};
+    _collectVisibleNodes(widget.rootNode, collected, partnerLinks);
     _visibleNodes = collected;
+    _partnerLinks = partnerLinks;
 
     final nextPositions = <String, Offset>{};
     for (final node in collected) {
@@ -327,11 +330,21 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     }
   }
 
-  void _collectVisibleNodes(ByNode<T> node, List<ByNode<T>> out) {
+  void _collectVisibleNodes(
+    ByNode<T> node,
+    List<ByNode<T>> out,
+    Map<String, List<String>> partnerLinks,
+  ) {
     out.add(node);
+    if (node.showPartners && node.partners.isNotEmpty) {
+      partnerLinks[node.id] = [
+        for (final partner in node.partners) partner.id,
+      ];
+      out.addAll(node.partners);
+    }
     if (!node.isExpanded) return;
     for (final child in node.children) {
-      _collectVisibleNodes(child, out);
+      _collectVisibleNodes(child, out, partnerLinks);
     }
   }
 
@@ -777,6 +790,7 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
                                     focusedEdgeKeys: _focusedEdgeKeys,
                                     focusedEdgeColor: widget.focusedEdgeColor,
                                     focusedEdgeWidth: widget.focusedEdgeWidth,
+                                    partnerLinks: _partnerLinks,
                                   ),
                                 );
                               },

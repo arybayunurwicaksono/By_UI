@@ -73,5 +73,5 @@ export 'src/node_graph/widgets/by_node_graph_controller.dart';
 /// Package metadata and library version constants.
 abstract final class ByUI {
   /// Current semantic version of the ByUI component library.
-  static const String version = '0.2.1';
+  static const String version = '0.2.4';
 }

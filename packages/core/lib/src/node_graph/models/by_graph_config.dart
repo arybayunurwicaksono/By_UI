@@ -10,10 +10,29 @@ enum ByGraphDirection {
   vertical,
 }
 
+/// Visual routing style for hierarchy edges in [ByNodeGraph].
+enum ByEdgeStyle {
+  /// Smooth cubic Bezier curves between parent and child nodes (default).
+  bezier,
+
+  /// Orthogonal pedigree/bracket connectors with a shared horizontal sibling bus.
+  orthogonal,
+}
+
 /// Layout, canvas, grid, and viewport configuration for [ByNodeGraph].
 class ByGraphConfig {
   /// Growth direction of the tree layout. Defaults to [ByGraphDirection.horizontal].
   final ByGraphDirection direction;
+
+  /// Visual routing style for hierarchy edges. Defaults to [ByEdgeStyle.bezier].
+  final ByEdgeStyle edgeStyle;
+
+  /// Gap between a primary node and its partner/spouse node(s). Defaults to `24.0`.
+  final double partnerSpacing;
+
+  /// Whether hierarchy edges to children originate from the midpoint between a
+  /// node and its visible partner(s). Defaults to `true`.
+  final bool centerChildrenOnPartnerPair;
 
   /// Fixed width of each node container. Defaults to `220.0`.
   final double nodeWidth;
@@ -76,6 +95,9 @@ class ByGraphConfig {
   /// Creates a [ByGraphConfig].
   const ByGraphConfig({
     this.direction = ByGraphDirection.horizontal,
+    this.edgeStyle = ByEdgeStyle.bezier,
+    this.partnerSpacing = 24.0,
+    this.centerChildrenOnPartnerPair = true,
     this.nodeWidth = 220.0,
     this.nodeHeight = 56.0,
     this.horizontalSpacing = 120.0,

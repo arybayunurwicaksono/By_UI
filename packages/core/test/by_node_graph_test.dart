@@ -933,5 +933,140 @@ void main() {
 
       controller.dispose();
     });
+
+    test(
+        'ByLayoutEngine places partner nodes beside primary node on same row and centers pair above children',
+        () {
+      const config = ByGraphConfig(
+        direction: ByGraphDirection.vertical,
+        edgeStyle: ByEdgeStyle.orthogonal,
+        nodeWidth: 140,
+        nodeHeight: 50,
+        partnerSpacing: 20,
+        horizontalSpacing: 30,
+        verticalSpacing: 60,
+      );
+      const engine = ByLayoutEngine(config);
+
+      final spouse = ByNode<String>(id: 'spouse', data: 'Ibu');
+      final c1 = ByNode<String>(id: 'c1', data: 'Anak 1');
+      final c2 = ByNode<String>(id: 'c2', data: 'Anak 2');
+      final c3 = ByNode<String>(id: 'c3', data: 'Anak 3');
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Bapak',
+        isExpanded: true,
+        partners: [spouse],
+        children: [c1, c2, c3],
+      );
+
+      engine.calculateLayout(root);
+
+      // Spouse sits on the exact same row (dy) to the right of Bapak
+      expect(spouse.position.dy, root.position.dy);
+      expect(spouse.position.dx, root.position.dx + 140 + 20);
+
+      // Couple pair (total width 300) is centered above the 3 children (total width 480)
+      final pairCenterX = (root.position.dx + spouse.position.dx + 140) / 2;
+      final childrenCenterX = (c1.position.dx + c3.position.dx + 140) / 2;
+      expect(pairCenterX, closeTo(childrenCenterX, 0.01));
+    });
+
+    testWidgets(
+        'ByNodeGraph renders partner nodes and orthogonal pedigree edges for 3 children',
+        (tester) async {
+      final controller = ByNodeGraphController();
+      final spouse = ByNode<String>(id: 'spouse', data: 'Rina');
+      final c1 = ByNode<String>(id: 'c1', data: 'Raka');
+      final c2 = ByNode<String>(id: 'c2', data: 'Nadia');
+      final c3 = ByNode<String>(id: 'c3', data: 'Fajar');
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Budi',
+        isExpanded: true,
+        partners: [spouse],
+        children: [c1, c2, c3],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 800,
+              height: 600,
+              child: ByNodeGraph<String>(
+                controller: controller,
+                rootNode: root,
+                config: const ByGraphConfig(
+                  direction: ByGraphDirection.vertical,
+                  edgeStyle: ByEdgeStyle.orthogonal,
+                  nodeWidth: 140,
+                  nodeHeight: 50,
+                  partnerSpacing: 20,
+                  horizontalSpacing: 24,
+                  verticalSpacing: 64,
+                ),
+                edges: const [
+                  ByEdge(sourceId: 'root', targetId: 'c1'),
+                  ByEdge(sourceId: 'root', targetId: 'c2'),
+                  ByEdge(sourceId: 'root', targetId: 'c3'),
+                ],
+                nodeBuilder: (context, node) => Center(child: Text(node.data)),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Budi'), findsOneWidget);
+      expect(find.text('Rina'), findsOneWidget);
+      expect(find.text('Raka'), findsOneWidget);
+      expect(find.text('Nadia'), findsOneWidget);
+      expect(find.text('Fajar'), findsOneWidget);
+
+      final budiCenter = tester.getCenter(find.text('Budi'));
+      final rinaCenter = tester.getCenter(find.text('Rina'));
+      final rakaCenter = tester.getCenter(find.text('Raka'));
+      final fajarCenter = tester.getCenter(find.text('Fajar'));
+
+      expect(rinaCenter.dy, closeTo(budiCenter.dy, 1.0));
+      expect(rinaCenter.dx, greaterThan(budiCenter.dx));
+      expect(rakaCenter.dy, greaterThan(budiCenter.dy));
+      expect(fajarCenter.dx, greaterThan(rakaCenter.dx));
+
+      controller.dispose();
+    });
+
+    test(
+        'ByLayoutEngine centers single child directly below partner pair midpoint',
+        () {
+      const config = ByGraphConfig(
+        direction: ByGraphDirection.vertical,
+        edgeStyle: ByEdgeStyle.orthogonal,
+        nodeWidth: 210,
+        nodeHeight: 58,
+        partnerSpacing: 24,
+        horizontalSpacing: 36,
+        verticalSpacing: 84,
+      );
+      const engine = ByLayoutEngine(config);
+
+      final spouse = ByNode<String>(id: 'andi', data: 'Andi Kusuma');
+      final child = ByNode<String>(id: 'bima', data: 'Bima Kusuma');
+      final parent = ByNode<String>(
+        id: 'sari',
+        data: 'Sari Kusuma',
+        isExpanded: true,
+        partners: [spouse],
+        children: [child],
+      );
+
+      engine.calculateLayout(parent);
+
+      final pairCenterX = (parent.position.dx + spouse.position.dx + 210) / 2;
+      final childCenterX = child.position.dx + 210 / 2;
+      expect(childCenterX, closeTo(pairCenterX, 0.01));
+    });
   });
 }

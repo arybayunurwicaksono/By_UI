@@ -46,6 +46,9 @@ class ByEdgePainter extends CustomPainter {
   /// Stroke width for edges along the currently focused path. Defaults to `2.6`.
   final double focusedEdgeWidth;
 
+  /// Visible partner/spouse node IDs keyed by primary node ID.
+  final Map<String, List<String>> partnerLinks;
+
   /// Creates a [ByEdgePainter].
   const ByEdgePainter({
     required this.edges,
@@ -61,6 +64,7 @@ class ByEdgePainter extends CustomPainter {
     this.focusedEdgeKeys = const {},
     this.focusedEdgeColor,
     this.focusedEdgeWidth = 2.6,
+    this.partnerLinks = const {},
   });
 
   Offset? _interpolatedPosition(String id) {
@@ -106,6 +110,8 @@ class ByEdgePainter extends CustomPainter {
 
     final focusedEdges = <ByEdge>[];
 
+    _drawPartnerConnectors(canvas, hierarchyPaint);
+
     for (final edge in edges) {
       final sourcePos = _interpolatedPosition(edge.sourceId);
       final targetPos = _interpolatedPosition(edge.targetId);
@@ -122,6 +128,7 @@ class ByEdgePainter extends CustomPainter {
       if (edge.type == ByEdgeType.hierarchy) {
         _drawHierarchyEdge(
           canvas: canvas,
+          sourceId: edge.sourceId,
           sourcePos: sourcePos,
           targetPos: targetPos,
           label: edge.label,
@@ -146,6 +153,7 @@ class ByEdgePainter extends CustomPainter {
         if (sourcePos == null || targetPos == null) continue;
         _drawHierarchyEdge(
           canvas: canvas,
+          sourceId: edge.sourceId,
           sourcePos: sourcePos,
           targetPos: targetPos,
           label: edge.label,
@@ -157,8 +165,80 @@ class ByEdgePainter extends CustomPainter {
     }
   }
 
+  void _drawPartnerConnectors(Canvas canvas, Paint strokePaint) {
+    if (partnerLinks.isEmpty) return;
+    final bool isVertical = config.direction == ByGraphDirection.vertical;
+
+    for (final entry in partnerLinks.entries) {
+      final primaryPos = _interpolatedPosition(entry.key);
+      if (primaryPos == null) continue;
+
+      Offset prevPos = primaryPos;
+      for (final partnerId in entry.value) {
+        final partnerPos = _interpolatedPosition(partnerId);
+        if (partnerPos == null) continue;
+        if (isVertical) {
+          final start = Offset(
+            prevPos.dx + config.nodeWidth,
+            prevPos.dy + (config.nodeHeight / 2),
+          );
+          final end = Offset(
+            partnerPos.dx,
+            partnerPos.dy + (config.nodeHeight / 2),
+          );
+          canvas.drawLine(start, end, strokePaint);
+        } else {
+          final start = Offset(
+            prevPos.dx + (config.nodeWidth / 2),
+            prevPos.dy + config.nodeHeight,
+          );
+          final end = Offset(
+            partnerPos.dx + (config.nodeWidth / 2),
+            partnerPos.dy,
+          );
+          canvas.drawLine(start, end, strokePaint);
+        }
+        prevPos = partnerPos;
+      }
+    }
+  }
+
+  Offset _hierarchyStartAnchor(String sourceId, Offset sourcePos) {
+    final bool isVertical = config.direction == ByGraphDirection.vertical;
+    final partners = partnerLinks[sourceId];
+    if (config.centerChildrenOnPartnerPair &&
+        partners != null &&
+        partners.isNotEmpty) {
+      final lastPartnerPos = _interpolatedPosition(partners.last);
+      if (lastPartnerPos != null) {
+        if (isVertical) {
+          return Offset(
+            (sourcePos.dx + lastPartnerPos.dx + config.nodeWidth) / 2,
+            sourcePos.dy + (config.nodeHeight / 2),
+          );
+        }
+        return Offset(
+          sourcePos.dx + (config.nodeWidth / 2),
+          (sourcePos.dy + lastPartnerPos.dy + config.nodeHeight) / 2,
+        );
+      }
+    }
+
+    if (isVertical) {
+      return Offset(
+        sourcePos.dx + (config.nodeWidth / 2),
+        sourcePos.dy + config.nodeHeight,
+      );
+    }
+    return Offset(
+      sourcePos.dx + config.nodeWidth,
+      sourcePos.dy + (config.nodeHeight / 2),
+    );
+  }
+
   void _drawHierarchyEdge({
     required Canvas canvas,
+    required String sourceId,
     required Offset sourcePos,
     required Offset targetPos,
     required String? label,
@@ -167,32 +247,61 @@ class ByEdgePainter extends CustomPainter {
     Color? accentLabelColor,
   }) {
     final bool isVertical = config.direction == ByGraphDirection.vertical;
-    final Offset start;
-    final Offset end;
+    final Offset start = _hierarchyStartAnchor(sourceId, sourcePos);
+    final Offset end = isVertical
+        ? Offset(targetPos.dx + (config.nodeWidth / 2), targetPos.dy)
+        : Offset(targetPos.dx, targetPos.dy + (config.nodeHeight / 2));
+
+    if (config.edgeStyle == ByEdgeStyle.orthogonal) {
+      final Path path;
+      final Offset arrowFrom;
+      final Offset labelPos;
+
+      if (isVertical) {
+        final double busY =
+            (sourcePos.dy + config.nodeHeight + targetPos.dy) / 2;
+        path = Path()
+          ..moveTo(start.dx, start.dy)
+          ..lineTo(start.dx, busY)
+          ..lineTo(end.dx, busY)
+          ..lineTo(end.dx, end.dy);
+        arrowFrom = Offset(end.dx, busY);
+        labelPos = Offset(end.dx, (busY + end.dy) / 2);
+      } else {
+        final double busX =
+            (sourcePos.dx + config.nodeWidth + targetPos.dx) / 2;
+        path = Path()
+          ..moveTo(start.dx, start.dy)
+          ..lineTo(busX, start.dy)
+          ..lineTo(busX, end.dy)
+          ..lineTo(end.dx, end.dy);
+        arrowFrom = Offset(busX, end.dy);
+        labelPos = Offset((busX + end.dx) / 2, end.dy);
+      }
+
+      canvas.drawPath(path, strokePaint);
+      if (config.showEdgeArrows) {
+        _drawArrowHead(canvas, arrowFrom, end, arrowPaint);
+      }
+      if (label != null && label.isNotEmpty) {
+        _drawLabelPill(
+          canvas,
+          labelPos,
+          label,
+          accentColor: accentLabelColor,
+        );
+      }
+      return;
+    }
+
     final Offset ctrl1;
     final Offset ctrl2;
 
     if (isVertical) {
-      start = Offset(
-        sourcePos.dx + (config.nodeWidth / 2),
-        sourcePos.dy + config.nodeHeight,
-      );
-      end = Offset(
-        targetPos.dx + (config.nodeWidth / 2),
-        targetPos.dy,
-      );
       final dy = (end.dy - start.dy).abs() * 0.5;
       ctrl1 = Offset(start.dx, start.dy + dy);
       ctrl2 = Offset(end.dx, end.dy - dy);
     } else {
-      start = Offset(
-        sourcePos.dx + config.nodeWidth,
-        sourcePos.dy + (config.nodeHeight / 2),
-      );
-      end = Offset(
-        targetPos.dx,
-        targetPos.dy + (config.nodeHeight / 2),
-      );
       final dx = (end.dx - start.dx).abs() * 0.5;
       ctrl1 = Offset(start.dx + dx, start.dy);
       ctrl2 = Offset(end.dx - dx, end.dy);
@@ -381,6 +490,7 @@ class ByEdgePainter extends CustomPainter {
         oldDelegate.labelBorderColor != labelBorderColor ||
         oldDelegate.focusedEdgeKeys != focusedEdgeKeys ||
         oldDelegate.focusedEdgeColor != focusedEdgeColor ||
-        oldDelegate.focusedEdgeWidth != focusedEdgeWidth;
+        oldDelegate.focusedEdgeWidth != focusedEdgeWidth ||
+        oldDelegate.partnerLinks != partnerLinks;
   }
 }

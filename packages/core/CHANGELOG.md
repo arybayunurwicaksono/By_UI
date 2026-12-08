@@ -5,13 +5,23 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.4
+
+### Added
+* **ByNodeGraph Partner / Spouse Nodes & Orthogonal Pedigree Edges**:
+  * Added `partners`, `showPartners`, and `hasPartners` to `ByNode<T>` so spouse/partner nodes render side-by-side at the same depth with a horizontal couple connector.
+  * Added `ByEdgeStyle` (`bezier`, `orthogonal`), `edgeStyle`, `partnerSpacing`, and `centerChildrenOnPartnerPair` to `ByGraphConfig` to support pedigree/bracket routing (single vertical trunk from couple midpoint to a shared horizontal sibling bus, then down to each child).
+  * Centered single/narrower child subtrees directly beneath the parent or partner pair midpoint.
+* **Showcase App (`apps/sample`)**:
+  * Updated `Family Tree` dummy preset (`NodeGraphSampleFactory.buildFamilyTreePreset()`) with multi-generation partner pairs and a 3-child branch, plus `Edge Style` (`Bezier` / `Orthogonal (Pedigree)`) selector.
+
 ## 0.2.3
 
 ### Added
 * **ByNodeGraph Vertical Layout Direction (`ByGraphDirection.vertical`)**:
   * Added `ByGraphDirection` (`horizontal`, `vertical`) and `ByGraphConfig.direction` to support top-to-bottom tree growth (ideal for family trees, org charts, and decision trees).
   * Updated `ByLayoutEngine` with 2-pass vertical layout calculation (`ByNode.subtreeWidth`) that centers parent nodes horizontally above their children without overlap.
-  * Updated `ByEdgePainter` so hierarchy Bezier edges flow vertically (bottom-center to top-center) and lateral dashed edges connect horizontally between sibling/partner nodes on the same row.
+  * Updated `ByEdgePainter` so hierarchy Bezier edges flow vertically (bottom-center to top-center) and lateral dashed edges connect horizontally between sibling nodes on the same row.
   * Positioned `ByExpandPulseButton` at the bottom-center of nodes with updated hit-test bounds when `direction == ByGraphDirection.vertical`.
 * **Showcase App (`apps/sample`)**:
   * Added `Family Tree` dummy preset (`NodeGraphSampleFactory.buildFamilyTreePreset()`) and `Layout Direction` selector (`Horizontal` / `Vertical (Family Tree)`).
