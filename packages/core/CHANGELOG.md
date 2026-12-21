@@ -5,6 +5,14 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.6
+
+### Changed
+* **Documentation & `README.md` Updates**:
+  * Added `## Usage` sections for `ByNodeGraph`, `ByTextField` (`ByTextField` & `ByTextField.search`), and `ByDatePicker` (`ByDatePicker.show` & `ByDatePicker.showRange`), and added `isLoading` pulse documentation inside `### ByAppBar` in `packages/core/README.md`.
+  * Updated root `README.md` with `0.2.5` preview GIFs, `Highlights`, and `Quick Start` snippets for `ByTextField.search` and `ByDatePicker.show`.
+  * Updated installation version snippets to `by_ui: ^0.2.6`.
+
 ## 0.2.5
 
 ### Added

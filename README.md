@@ -156,7 +156,7 @@ Add `by_ui` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  by_ui: ^0.2.5
+  by_ui: ^0.2.6
 ```
 
 Or run:
