@@ -29,6 +29,22 @@ class _AppBarShowcaseScreenState extends State<AppBarShowcaseScreen> {
   double _tiltX = 0.0;
   double _tiltY = 1.0; // 1.0 = Upright portrait
   int _lastTiltUpdateTime = 0;
+  bool _isLoading = false;
+  int _loadingColorIndex = 0;
+
+  static const List<Color> _loadingSwatchColors = [
+    AppColors.cyanAccent,
+    AppColors.primary,
+    AppColors.primaryAccent,
+    AppColors.success,
+    AppColors.warning,
+    AppColors.error,
+    AppColors.info,
+    AppColors.roseAccent,
+    AppColors.tealAccent,
+    Colors.white,
+    Colors.black,
+  ];
 
   final ByDynamicBorderController _pulseController =
       ByDynamicBorderController();
@@ -63,6 +79,8 @@ class _AppBarShowcaseScreenState extends State<AppBarShowcaseScreen> {
             extendBodyBehindAppBar: true,
             // 1. Uniform AppBar configured dynamically from store
             appBar: ByAppBar(
+              isLoading: _isLoading,
+              loadingPulseColors: [_loadingSwatchColors[_loadingColorIndex]],
               isFloatingEnabled: store.isFloatingEnabled,
               autoHideOnScroll: store.autoHideOnScroll,
               scrollThreshold: store.scrollThreshold,
@@ -879,6 +897,32 @@ class _AppBarShowcaseScreenState extends State<AppBarShowcaseScreen> {
                   extraControls: [
                     const SizedBox(height: 8),
                     ByShowcaseSwitchTile(
+                      title: 'Loading State (Bottom Bar / Floating Pulse)',
+                      subtitle:
+                          'Shows bottom sliding pulse when static, or 2000ms topLeft perimeter pulse when floating',
+                      value: _isLoading,
+                      onChanged: (val) => setState(() => _isLoading = val),
+                    ),
+                    if (_isLoading) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        'Loading Pulse Color:',
+                        style: AppTextStyle.fieldLabel
+                            .copyWith(color: colors.textSecondary),
+                      ),
+                      const SizedBox(height: 8),
+                      ByColorPalette(
+                        items: _loadingSwatchColors
+                            .map((c) => ByColorPaletteItem.fromColor(c))
+                            .toList(),
+                        selectedIndex: _loadingColorIndex,
+                        onSelected: (idx) =>
+                            setState(() => _loadingColorIndex = idx),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    const SizedBox(height: 8),
+                    ByShowcaseSwitchTile(
                       title: 'Auto-Start on Entrance',
                       subtitle:
                           'Executes traveling beam automatically when loaded',
@@ -935,6 +979,8 @@ class _AppBarShowcaseScreenState extends State<AppBarShowcaseScreen> {
     setState(() {
       _tiltX = 0.0;
       _tiltY = 1.0;
+      _isLoading = false;
+      _loadingColorIndex = 0;
     });
   }
 

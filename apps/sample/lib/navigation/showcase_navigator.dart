@@ -4,12 +4,14 @@ import '../screens/auto_shimmer_showcase_screen.dart';
 import '../screens/bottom_nav_showcase_screen.dart';
 import '../screens/button_showcase_screen.dart';
 import '../screens/card_showcase_screen.dart';
+import '../screens/date_picker_showcase_screen.dart';
 import '../screens/dialog_showcase_screen.dart';
 import '../screens/node_graph_showcase_screen.dart';
 import '../screens/tooltip_showcase_screen.dart';
 import '../screens/sequence_showcase_screen.dart';
 import '../screens/sidebar_showcase_screen.dart';
 import '../screens/tab_bar_showcase_screen.dart';
+import '../screens/text_field_showcase_screen.dart';
 import '../screens/toast_showcase_screen.dart';
 
 /// Centralized router helper for transitioning between showcase screens.
@@ -61,6 +63,12 @@ class ShowcaseNavigator {
         break;
       case 'ByNodeGraph':
         targetScreen = const NodeGraphShowcaseScreen();
+        break;
+      case 'ByTextField':
+        targetScreen = const TextFieldShowcaseScreen();
+        break;
+      case 'ByDatePicker':
+        targetScreen = const DatePickerShowcaseScreen();
         break;
     }
 

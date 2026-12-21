@@ -37,6 +37,11 @@ A modern, highly customizable Flutter UI component library featuring dynamic bor
 | :---: | :---: | :---: |
 | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_auto_shimmer.gif" width="210" alt="ByAutoShimmer Automated Skeleton Layout" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_tooltip.gif" width="210" alt="ByTooltip Contextual Hover and Tap Popover" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_node_graph.png" width="210" alt="ByNodeGraph Interactive Expandable Node Graph" /> |
 
+### Inputs, Date Pickers & Loading Bars
+| Kinetic Input (`ByTextField`) | Date Picker (`Wheel & Calendar`) | Date Picker (`1-by-1 Step`) | AppBar Loading (`ByAppBar`) |
+| :---: | :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_text_field.gif" width="210" alt="ByTextField Kinetic Motion, Debounce & Search" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_wheel_calendar.gif" width="210" alt="ByDatePicker Wheel and Scrollable Calendar" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_step_by_step.gif" width="210" alt="ByDatePicker Step-by-Step Selection" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_appbar_loading.gif" width="210" alt="ByAppBar Static and Floating Loading Pulse" /> |
+
 ---
 
 ## Features
@@ -150,7 +155,7 @@ Add `by_ui` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  by_ui: ^0.2.4
+  by_ui: ^0.2.5
 ```
 
 Or run:

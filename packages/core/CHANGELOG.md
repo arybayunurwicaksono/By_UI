@@ -5,6 +5,21 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.5
+
+### Added
+* **`ByTextField` (Kinetic Input, Search & Clear Effects)**:
+  * Added `ByTextField` (`filled`, `outline`, `glass`, `ghost`) with custom `width`, `height`, `padding`, and `borderRadius` overrides.
+  * Added `ByTextFieldType` (`text`, `password` with `*` masking and suffix obscure toggle, `search`, `number`, `decimal`, `email`, `phone`, `url`, `multiline`) and `ByTextField.search(...)`.
+  * Added debounce-driven validation & search (`onSearch`, `onAsyncValidate`, `isLoading` periodic `topLeft` pulse), suffix `ByTooltip` error info (with dual-suffix password support), kinetic motion effects (`scalePop`, `shake`, `shakeAndTilt`, `nod`, `squashPop`), `enableAmbientGlow`, `enableTintFlash`, `enableHoverSheen`, and `ByTextFieldClearEffect` (`none`, `fade`, `tiltDrop`, `scatter`).
+* **`ByDatePicker` (Radial Wheels & Scrollable Calendar)**:
+  * Added `ByDatePicker` (`ByDatePicker.show`, `ByDatePicker.showRange`) with 3 presentation layouts (`multiWheel` 3-column with hold-to-focus, `stepByStep` with `ByTabBar` and `Next`/`Back`/`Confirm`, and `calendar` with `ByTabBar` `DAY`/`MONTH`/`YEAR` quick switchers and `ByDynamicBorderLayer` cell/range pulses).
+  * Added `ByDateWheelCurveDirection` (`right` `)`, `straight` `|`, `left` `(`), `ByDateFormatOrder` (`dmy`, `mdy`, `ymd`), `ByDatePreviewPosition` (`right`, `left`, `top`, `bottom`) with weekday preview, `allowLayoutSwitch`, `showQuickPresets`, `Jump to Today`, `onDateChanged`/`onRangeChanged`, and relative date restrictions (`disableFutureDates`, `disablePastDates`, `maxPastDuration`, `maxFutureDuration`, `selectableDayPredicate`).
+* **`ByAppBar` `isLoading` Dual-Mode Pulse**:
+  * Added `isLoading`, `loadingPulseColors`, `loadingPulseDuration` (`2000ms`), `loadingPulseOrigin` (`topLeft`), and `loadingBarHeight` — rendering a bottom-edge sliding glow pulse bar when static and a continuous `ByDynamicBorderLayer` perimeter pulse when floating without changing `preferredSize`.
+* **Showcase App (`apps/sample`)**:
+  * Added `TextFieldShowcaseScreen` and `DatePickerShowcaseScreen`, updated `AppBarShowcaseScreen` with `isLoading` & pulse color controls, and marked `ByTextField` & `ByDatePicker` as `New` in `ByDrawer`.
+
 ## 0.2.4
 
 ### Added

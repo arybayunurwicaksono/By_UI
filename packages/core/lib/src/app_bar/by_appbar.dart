@@ -203,6 +203,29 @@ class ByAppBar extends StatefulWidget implements PreferredSizeWidget {
   /// Optional traveling pulse dynamic border configuration.
   final ByDynamicBorder? dynamicBorder;
 
+  /// Whether the app bar is currently in an active loading state.
+  ///
+  /// - When static (`!isFloating`): displays a sliding glow pulse bar along the
+  ///   bottom edge without altering [preferredSize].
+  /// - When floating (`isFloating`): runs a continuous [ByDynamicBorderLayer]
+  ///   perimeter pulse starting from [loadingPulseOrigin].
+  final bool isLoading;
+
+  /// Custom gradient/solid colors for the [isLoading] pulse bar and floating beam.
+  ///
+  /// Defaults to `[Color(0xFF06B6D4), Color(0xFF38BDF8)]`.
+  final List<Color>? loadingPulseColors;
+
+  /// Duration of one [isLoading] pulse sweep/circuit. Defaults to `2000ms`.
+  final Duration loadingPulseDuration;
+
+  /// Starting perimeter origin for the floating [isLoading] pulse.
+  /// Defaults to [ByBorderOrigin.topLeft].
+  final ByBorderOrigin loadingPulseOrigin;
+
+  /// Height of the bottom sliding pulse bar when static. Defaults to `3.5`.
+  final double loadingBarHeight;
+
   const ByAppBar({
     super.key,
     this.child,
@@ -249,6 +272,11 @@ class ByAppBar extends StatefulWidget implements PreferredSizeWidget {
     this.onTiltChanged,
     this.clipBehavior = Clip.antiAlias,
     this.dynamicBorder,
+    this.isLoading = false,
+    this.loadingPulseColors,
+    this.loadingPulseDuration = const Duration(milliseconds: 2000),
+    this.loadingPulseOrigin = ByBorderOrigin.topLeft,
+    this.loadingBarHeight = 3.5,
   });
 
   /// Helper providing the recommended top content padding for scrollables
@@ -282,8 +310,10 @@ class _ByAppBarState extends State<ByAppBar> with TickerProviderStateMixin {
   double _controllerAccumulatedDelta = 0.0;
   late ByTiltController _tiltController;
   late AnimationController _sensorBorderController;
+  late AnimationController _loadingBarController;
   Timer? _sensorResumeTimer;
   ByDynamicBorderController? _internalPulseController;
+  ByDynamicBorderController? _loadingPulseController;
 
   bool get _isMobilePlatform {
     if (kIsWeb) return false;
@@ -298,6 +328,13 @@ class _ByAppBarState extends State<ByAppBar> with TickerProviderStateMixin {
     _initTiltController();
     _initSensorBorderController();
     _initVisibilityController();
+    _loadingBarController = AnimationController(
+      vsync: this,
+      duration: widget.loadingPulseDuration,
+    );
+    if (widget.isLoading) {
+      _loadingBarController.repeat();
+    }
   }
 
   void _initVisibilityController() {
@@ -442,6 +479,19 @@ class _ByAppBarState extends State<ByAppBar> with TickerProviderStateMixin {
               const Duration(milliseconds: 400);
     }
 
+    if (widget.loadingPulseDuration != oldWidget.loadingPulseDuration) {
+      _loadingBarController.duration = widget.loadingPulseDuration;
+    }
+
+    if (widget.isLoading != oldWidget.isLoading) {
+      if (widget.isLoading) {
+        _loadingBarController.repeat();
+      } else {
+        _loadingBarController.stop();
+        _loadingBarController.value = 0.0;
+      }
+    }
+
     if (oldWidget.autoHideOnScroll != widget.autoHideOnScroll) {
       if (!widget.autoHideOnScroll) {
         _isBarVisible = true;
@@ -476,6 +526,8 @@ class _ByAppBarState extends State<ByAppBar> with TickerProviderStateMixin {
     _scopeNotifier?.removeListener(_onScopeScroll);
     _scopeVisibilityNotifier?.removeListener(_onScopeVisibilityChanged);
     _visibilityController.dispose();
+    _loadingBarController.dispose();
+    _loadingPulseController?.dispose();
     _tiltController.dispose();
     super.dispose();
   }
@@ -714,6 +766,39 @@ class _ByAppBarState extends State<ByAppBar> with TickerProviderStateMixin {
 
     final double topSafeArea = MediaQuery.paddingOf(context).top;
 
+    final List<Color> effectiveLoadingColors =
+        widget.loadingPulseColors != null &&
+                widget.loadingPulseColors!.isNotEmpty
+            ? widget.loadingPulseColors!
+            : const [Color(0xFF06B6D4), Color(0xFF38BDF8)];
+
+    final Widget barBody = Stack(
+      children: [
+        innerBar,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: widget.loadingBarHeight,
+          child: IgnorePointer(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: (widget.isLoading && !isFloating)
+                  ? _ByAppBarLoadingPulseBar(
+                      key: const ValueKey('by_appbar_loading_bar'),
+                      controller: _loadingBarController,
+                      colors: effectiveLoadingColors,
+                      barHeight: widget.loadingBarHeight,
+                    )
+                  : const SizedBox.shrink(
+                      key: ValueKey('by_appbar_loading_empty'),
+                    ),
+            ),
+          ),
+        ),
+      ],
+    );
+
     Widget barSurface = ClipRRect(
       borderRadius: effectiveBorderRadius,
       clipBehavior: widget.clipBehavior,
@@ -728,12 +813,32 @@ class _ByAppBarState extends State<ByAppBar> with TickerProviderStateMixin {
             borderRadius: effectiveBorderRadius,
             border: effectiveBorder,
           ),
-          child: innerBar,
+          child: barBody,
         ),
       ),
     );
 
-    if (widget.dynamicBorder != null && widget.dynamicBorder!.enabled) {
+    if (widget.isLoading && isFloating) {
+      final primaryColor = effectiveLoadingColors.first;
+      barSurface = ByDynamicBorderLayer(
+        key: const ValueKey('by_appbar_loading_pulse'),
+        config: ByDynamicBorder(
+          enabled: true,
+          colors: effectiveLoadingColors,
+          shadowColor: primaryColor.withValues(alpha: 0.45),
+          shadowBlur: 2.0,
+          shadowWidth: 1.0,
+          width: 2.2,
+          origin: widget.loadingPulseOrigin,
+          duration: widget.loadingPulseDuration,
+          repeatCount: null,
+          autoStart: true,
+          controller: _loadingPulseController ??= ByDynamicBorderController(),
+        ),
+        borderRadius: effectiveBorderRadius,
+        child: barSurface,
+      );
+    } else if (widget.dynamicBorder != null && widget.dynamicBorder!.enabled) {
       final effectiveDynamicBorder = widget.dynamicBorder!.controller != null
           ? widget.dynamicBorder!
           : widget.dynamicBorder!.copyWith(
@@ -1059,5 +1164,67 @@ class _ByAppBarSensorPainter extends CustomPainter {
         oldDelegate.enableSensor != enableSensor ||
         oldDelegate.enableInnerShadow != enableInnerShadow ||
         oldDelegate.innerShadowOpacity != innerShadowOpacity;
+  }
+}
+
+class _ByAppBarLoadingPulseBar extends StatelessWidget {
+  final AnimationController controller;
+  final List<Color> colors;
+  final double barHeight;
+
+  const _ByAppBarLoadingPulseBar({
+    super.key,
+    required this.controller,
+    required this.colors,
+    required this.barHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = colors.first;
+    final gradientColors = colors.length == 1 ? [primary, primary] : colors;
+
+    return RepaintBoundary(
+      child: SizedBox(
+        height: barHeight,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final trackWidth = constraints.maxWidth;
+            final segmentWidth = trackWidth * 0.62;
+
+            return AnimatedBuilder(
+              animation: controller,
+              builder: (context, _) {
+                final t = Curves.easeInOutCubic.transform(controller.value);
+                final left = -segmentWidth + (trackWidth + segmentWidth) * t;
+                final pulseAlpha = 0.25 + 0.30 * (1 - (2 * t - 1).abs());
+
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: left,
+                      top: 0,
+                      bottom: 0,
+                      width: segmentWidth,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: gradientColors),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primary.withValues(alpha: pulseAlpha),
+                              blurRadius: 6.0,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
   }
 }

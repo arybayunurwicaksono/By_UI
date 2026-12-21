@@ -499,4 +499,50 @@ void main() {
       controller.dispose();
     },
   );
+
+  testWidgets(
+    'ByAppBar isLoading preserves preferredSize and switches between bottom bar (static) and ByDynamicBorderLayer (floating)',
+    (WidgetTester tester) async {
+      const loadingBar = ByAppBar(
+        isLoading: true,
+        loadingPulseColors: [Color(0xFF06B6D4)],
+        scrollThreshold: 10.0,
+        child: Text('Loading Bar'),
+      );
+
+      expect(loadingBar.preferredSize.height, equals(kToolbarHeight));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ByScrollScope(
+            scrollThreshold: 10.0,
+            child: Scaffold(
+              extendBodyBehindAppBar: true,
+              appBar: loadingBar,
+              body: ListView(
+                children: List.generate(
+                  20,
+                  (i) => SizedBox(height: 50, child: Text('Row $i')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Static: bottom sliding bar is active, ByDynamicBorderLayer is not
+      expect(
+          find.byKey(const ValueKey('by_appbar_loading_bar')), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('by_appbar_loading_pulse')), findsNothing);
+
+      // Scroll past threshold -> floating state activates ByDynamicBorderLayer
+      await tester.drag(find.byType(ListView), const Offset(0, -60));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byKey(const ValueKey('by_appbar_loading_pulse')),
+          findsOneWidget);
+    },
+  );
 }

@@ -56,7 +56,7 @@ class ByDrawer extends StatelessWidget {
                       children: [
                         // Active Components Section
                         _buildSectionHeader(
-                          'AVAILABLE COMPONENTS (12)',
+                          'AVAILABLE COMPONENTS (14)',
                           colors,
                         ),
                         const SizedBox(height: 8),
@@ -201,10 +201,34 @@ class ByDrawer extends StatelessWidget {
                           subtitle: 'Infinite 2D expandable node graph',
                           icon: Icons.account_tree_rounded,
                           isActive: activeComponent == 'ByNodeGraph',
+                          badgeText: 'Ready',
+                          badgeColor: AppColors.success,
+                          colors: colors,
+                          onTap: () => _handleSelect(context, 'ByNodeGraph'),
+                        ),
+                        const SizedBox(height: 6),
+
+                        _buildDrawerItem(
+                          title: 'ByTextField',
+                          subtitle: 'Kinetic input with debounce pulse & tooltip',
+                          icon: Icons.text_fields_rounded,
+                          isActive: activeComponent == 'ByTextField',
                           badgeText: 'New',
                           badgeColor: AppColors.cyanAccent,
                           colors: colors,
-                          onTap: () => _handleSelect(context, 'ByNodeGraph'),
+                          onTap: () => _handleSelect(context, 'ByTextField'),
+                        ),
+                        const SizedBox(height: 6),
+
+                        _buildDrawerItem(
+                          title: 'ByDatePicker',
+                          subtitle: 'Radial dual-axis date & range picker',
+                          icon: Icons.calendar_month_rounded,
+                          isActive: activeComponent == 'ByDatePicker',
+                          badgeText: 'New',
+                          badgeColor: AppColors.cyanAccent,
+                          colors: colors,
+                          onTap: () => _handleSelect(context, 'ByDatePicker'),
                         ),
 
                         const SizedBox(height: 18),
