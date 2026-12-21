@@ -35,10 +35,21 @@ A modern, highly customizable Flutter UI component library featuring dynamic bor
 | :---: | :---: | :---: |
 | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_auto_shimmer.gif" width="210" alt="ByAutoShimmer Automated Skeleton Layout" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_tooltip.gif" width="210" alt="ByTooltip Contextual Hover and Tap Popover" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_node_graph.png" width="210" alt="ByNodeGraph Interactive Expandable Node Graph" /> |
 
+### Inputs, Date Pickers & Loading Bars
+| Kinetic Input (`ByTextField`) | Date Picker (`Wheel & Calendar`) | Date Picker (`1-by-1 Step`) | AppBar Loading (`ByAppBar`) |
+| :---: | :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_text_field.gif" width="210" alt="ByTextField Kinetic Motion, Debounce & Search" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_wheel_calendar.gif" width="210" alt="ByDatePicker Wheel and Scrollable Calendar" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_step_by_step.gif" width="210" alt="ByDatePicker Step-by-Step Selection" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_appbar_loading.gif" width="210" alt="ByAppBar Static and Floating Loading Pulse" /> |
+
 ---
 
 ## ✨ Highlights
 
+* ⌨️ **ByTextField (Kinetic Input, Search & Clear Effects)**:
+  * **Input Type Presets (`ByTextFieldType`)**: `text`, `password` (`*` masking + suffix toggle), `search` (`ByTextField.search`), `number`, `decimal`, `email`, `phone`, `url`, and `multiline` with custom `width`/`height`/`padding` overrides.
+  * **Debounce Pulse, Search & Clear Effects**: Periodic `topLeft` loading pulse (`isLoading` / `onSearch`), suffix `ByTooltip` error info, kinetic motion (`scalePop`, `shake`, `shakeAndTilt`, `nod`, `squashPop`), and snapshot clear animations (`tiltDrop`, `scatter`, `fade`).
+* 📅 **ByDatePicker (Radial Wheels & Scrollable Calendar)**:
+  * **3 Layouts**: 3-column `multiWheel` with hold-to-focus, guided `stepByStep` (`ByTabBar` + `Next`/`Back`/`Confirm`), and scrollable `calendar` with `ByDynamicBorderLayer` cell/range pulses.
+  * **Single & Range + Restrictions**: `autoPush`/`hardClamp` range validation, `allowLayoutSwitch`, `showQuickPresets`, `Jump to Today`, `ByDateFormatOrder`, and relative restrictions (`disableFutureDates`, `disablePastDates`, `maxPastDuration`).
 * 🔘 **ByButton (Flagship Interactive Button & Dynamic Border Pulse)**:
   * **Dynamic Perimeter Beam Sweep (`ByDynamicBorderLayer`)**: High-energy gradient beam that traces the continuous rounded perimeter and corner curves of the button.
   * **State-Transition Energy Pulse**: Automatically triggers a vibrant border pulse when transitioning from disabled to enabled mode (`enableTransitionPulseColors`).
@@ -145,7 +156,7 @@ Add `by_ui` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  by_ui: ^0.1.8
+  by_ui: ^0.2.5
 ```
 
 Or run:
@@ -226,6 +237,23 @@ ByToast.show(
   position: ByToastPosition.topRight,
   backgroundOpacity: 0.85,
   icon: Icons.cloud_done_rounded,
+);
+
+// 7. Debounced Search Field with Kinetic Clear & Loading Perimeter Pulse
+ByTextField.search(
+  hintText: 'Search components...',
+  clearEffect: ByTextFieldClearEffect.tiltDrop,
+  onSearch: (query) async {
+    await Future.delayed(const Duration(seconds: 2));
+  },
+);
+
+// 8. Radial Wheel & Scrollable Calendar Date Picker
+final date = await ByDatePicker.show(
+  context,
+  layout: ByDatePickerLayout.multiWheel,
+  allowLayoutSwitch: true,
+  disableFutureDates: true,
 );
 ```
 

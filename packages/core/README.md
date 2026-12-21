@@ -46,6 +46,12 @@ A modern, highly customizable Flutter UI component library featuring dynamic bor
 
 ## Features
 
+* **ByTextField (Kinetic Input, Search & Clear Effects)**:
+  * **Unified `type` Presets (`ByTextFieldType`)**: `text`, `password` (`*` masking + suffix obscure toggle), `search` (`ByTextField.search`), `number`, `decimal`, `email`, `phone`, `url`, and `multiline` with custom `width`, `height`, `padding`, and `borderRadius`.
+  * **Debounce Validation, Search & Clear Effects**: Periodic `topLeft` `isLoading` pulse (`onSearch` / `onAsyncValidate`), suffix `ByTooltip` error info, kinetic motion (`scalePop`, `shake`, `shakeAndTilt`, `nod`, `squashPop`), `enableAmbientGlow`, `enableTintFlash`, `enableHoverSheen`, and `ByTextFieldClearEffect` (`fade`, `tiltDrop`, `scatter`).
+* **ByDatePicker (Radial Wheels & Scrollable Calendar)**:
+  * **3 Presentation Layouts**: 3-column `multiWheel` with hold-to-focus, guided `stepByStep` (`ByTabBar` + `Next`/`Back`/`Confirm`), and scrollable `calendar` (`PageView` / `ListView`) with `ByDynamicBorderLayer` cell/range pulses.
+  * **Single & Range + Restrictions**: `ByDateWheelCurveDirection` (`)`, `|`, `(`), `ByDateFormatOrder` (`dmy`, `mdy`, `ymd`), `ByDatePreviewPosition` with weekday preview, `allowLayoutSwitch`, `showQuickPresets`, `Jump to Today`, and relative date bounds (`disableFutureDates`, `disablePastDates`, `maxPastDuration`).
 * **ByButton (Flagship Interactive Button & Dynamic Border Pulse)**:
   * **Dynamic Perimeter Beam Sweep (`ByDynamicBorderLayer`)**: High-energy gradient beam that traces the continuous rounded perimeter and corner curves of the button.
   * **State-Transition Energy Pulse**: Automatically triggers a vibrant border pulse when transitioning from disabled to enabled mode (`enableTransitionPulseColors`).
@@ -260,6 +266,20 @@ Scaffold(
     itemCount: 50,
     itemBuilder: (_, index) => ListTile(title: Text('Item $index')),
   ),
+);
+```
+
+#### Loading Pulse (`isLoading`)
+
+`ByAppBar` supports `isLoading: true` for a sliding bottom pulse bar when static, and a continuous perimeter `ByDynamicBorderLayer` beam when floating:
+
+```dart
+ByAppBar(
+  isFloatingEnabled: true,
+  isLoading: isRefreshing,
+  loadingPulseColors: const [Color(0xFF06B6D4), Color(0xFF38BDF8)],
+  loadingPulseDuration: const Duration(milliseconds: 2000),
+  child: const Text('Synced Dashboard'),
 );
 ```
 
@@ -579,6 +599,104 @@ ByTooltip(
     onPressed: () {},
     child: const Text('Hover or Tap Me'),
   ),
+);
+```
+
+---
+
+### ByNodeGraph
+
+#### 12. Interactive Expandable Node Graph with Pan/Zoom & Node Tooltips
+
+```dart
+ByNodeGraph<String>(
+  rootNode: rootNode,
+  edges: edges,
+  showGrid: true,
+  enableNodeTooltip: true,
+  enableNodeFocus: true,
+  autoFocusOnExpand: true,
+  nodeTooltipBuilder: (context, node) => Container(
+    padding: const EdgeInsets.all(10),
+    child: Text('Node: ${node.data}'),
+  ),
+  nodeBuilder: (context, node) => ByCard(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    child: Text(node.data),
+  ),
+);
+```
+
+---
+
+### ByTextField
+
+#### 13. Kinetic Validation Input (`ByTextField`)
+
+Supports `type` presets (`text`, `password`, `search`, `number`, `email`, etc.), `clearEffect` (`tiltDrop`, `scatter`, `none`), suffix error `ByTooltip`, and state-driven dynamic border pulses:
+
+```dart
+ByTextField(
+  type: ByTextFieldType.email,
+  variant: ByTextFieldVariant.outline,
+  label: 'Work Email',
+  hintText: 'name@company.com',
+  clearEffect: ByTextFieldClearEffect.tiltDrop,
+  enableClearButton: true,
+  focusEffect: ByTextFieldMotionEffect.scalePop,
+  errorEffect: ByTextFieldMotionEffect.shakeAndTilt,
+  validator: (value) {
+    if (value.isEmpty || !value.contains('@')) {
+      return 'Enter a valid email address';
+    }
+    return null;
+  },
+);
+```
+
+#### 14. Debounced Search Field with Slow Loading Perimeter Pulse (`ByTextField.search`)
+
+Automatically shows a search icon, clear button (`×`), and runs a slow periodic perimeter pulse while `onSearch` returns a pending `Future` (or when `isLoading: true`):
+
+```dart
+ByTextField.search(
+  hintText: 'Search components...',
+  variant: ByTextFieldVariant.glass,
+  clearEffect: ByTextFieldClearEffect.scatter,
+  debounceDuration: const Duration(milliseconds: 500),
+  onSearch: (query) async {
+    await Future.delayed(const Duration(seconds: 2));
+  },
+);
+```
+
+---
+
+### ByDatePicker
+
+#### 15. Radial Wheel, Step-by-Step, & Scrollable Calendar Date Picker
+
+Supports `ByDatePickerLayout.multiWheel`, `stepByStep`, and `calendar` (horizontal/vertical), single & range selection, relative date limits, and cell pulses:
+
+```dart
+// Single date picker modal (wheel or calendar, user-switchable)
+final pickedDate = await ByDatePicker.show(
+  context,
+  layout: ByDatePickerLayout.multiWheel,
+  allowLayoutSwitch: true,
+  disableFutureDates: true,
+  maxPastDuration: const Duration(days: 90),
+  showQuickPresets: true,
+  onDateChanged: (date) => debugPrint('Selected: $date'),
+);
+
+// Range picker modal in scrollable calendar mode
+final pickedRange = await ByDatePicker.showRange(
+  context,
+  layout: ByDatePickerLayout.calendar,
+  calendarScrollDirection: Axis.horizontal,
+  enableCellPulse: true,
+  rangeBehavior: ByDateRangeBehavior.autoPush,
 );
 ```
 
