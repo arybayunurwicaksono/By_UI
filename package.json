@@ -1,0 +1,30 @@
+{
+  "name": "by_ui",
+  "version": "1.0.0",
+  "description": "<p align=\"center\">   <img src=\"https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/logo_by_ui.jpg\" width=\"400\" alt=\"ByUI Logo\" /> </p>",
+  "main": "index.js",
+  "directories": {
+    "doc": "doc"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arybayunurwicaksono/By_UI.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/arybayunurwicaksono/By_UI/issues"
+  },
+  "homepage": "https://github.com/arybayunurwicaksono/By_UI#readme",
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}

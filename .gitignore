@@ -36,3 +36,8 @@ pubspec_overrides.yaml
 
 # Internal Local Guide
 .guide/
+
+# VitePress / Node
+node_modules/
+docs/.vitepress/dist
+docs/.vitepress/cache
