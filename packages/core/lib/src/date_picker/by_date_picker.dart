@@ -9,6 +9,7 @@ import '../button/by_button_enums.dart';
 import '../dialog/by_dialog.dart';
 import '../dynamic_border/by_dynamic_border.dart';
 import '../tab_bar/by_tab_bar.dart';
+import '../tooltip/by_popover_overlay.dart';
 import 'by_calendar_view.dart';
 import 'by_date_picker_defaults.dart';
 import 'by_date_picker_enums.dart';
@@ -157,6 +158,11 @@ class ByDatePicker extends StatefulWidget {
   /// Live callback invoked immediately whenever the date range changes (useful inline).
   final ValueChanged<DateTimeRange>? onRangeChanged;
 
+  /// Whether this picker is embedded inside an external surface (e.g. `ByTooltip`).
+  ///
+  /// When `true`, omits the outer frame decoration to avoid double borders.
+  final bool embedded;
+
   /// Callback invoked when the user confirms in single mode.
   final ValueChanged<DateTime>? onConfirmDate;
 
@@ -204,6 +210,7 @@ class ByDatePicker extends StatefulWidget {
     this.backText = 'Back',
     this.nextText = 'Next',
     this.confirmText = 'Confirm',
+    this.embedded = false,
     this.onDateChanged,
     this.onRangeChanged,
     this.onConfirmDate,
@@ -260,7 +267,7 @@ class ByDatePicker extends StatefulWidget {
               enabled: true,
               colors: [
                 resolvedStyle.accentColor!,
-                const Color(0xFF6366F1),
+                const Color(0xFF38BDF8),
               ],
               width: 2.0,
               repeatCount: 1,
@@ -364,7 +371,7 @@ class ByDatePicker extends StatefulWidget {
               enabled: true,
               colors: [
                 resolvedStyle.accentColor!,
-                const Color(0xFF6366F1),
+                const Color(0xFF38BDF8),
               ],
               width: 2.0,
               repeatCount: 1,
@@ -415,6 +422,314 @@ class ByDatePicker extends StatefulWidget {
         confirmText: confirmText,
         onConfirmRange: (range) => Navigator.of(ctx).pop(range),
         onCancel: () => Navigator.of(ctx).pop(null),
+      ),
+    );
+  }
+
+  /// Opens [ByDatePicker] in [ByDatePickerMode.single] anchored to [anchorContext]
+  /// as a target-anchored tooltip/popover, falling back to [show] when vertical
+  /// viewport space is too tight.
+  static Future<DateTime?> showPopover(
+    BuildContext anchorContext, {
+    ByDatePickerLayout layout = ByDatePickerLayout.multiWheel,
+    bool allowLayoutSwitch = true,
+    DateTime? initialDate,
+    DateTime? firstDate,
+    DateTime? lastDate,
+    bool disableFutureDates = false,
+    bool disablePastDates = false,
+    Duration? maxPastDuration,
+    Duration? maxFutureDuration,
+    bool Function(DateTime date)? selectableDayPredicate,
+    ByDateFormatOrder dateOrder = ByDateFormatOrder.dmy,
+    ByDateWheelCurveDirection curveDirection = ByDateWheelCurveDirection.right,
+    bool? showPreview,
+    ByDatePreviewPosition previewPosition = ByDatePreviewPosition.right,
+    Axis calendarScrollDirection = Axis.horizontal,
+    int firstDayOfWeek = DateTime.monday,
+    bool enableCellPulse = true,
+    List<Color>? cellPulseColors,
+    Duration? cellPulseDuration,
+    bool showQuickPresets = false,
+    List<ByDateQuickPreset>? quickPresets,
+    bool enableDepthBlur = true,
+    double maxBlurSigma = ByDatePickerDefaults.defaultMaxBlurSigma,
+    double minEdgeOpacity = ByDatePickerDefaults.defaultMinEdgeOpacity,
+    double wheelCurveRadius = ByDatePickerDefaults.defaultWheelCurveRadius,
+    bool enableHaptics = true,
+    bool enableDynamicBorder = true,
+    ByDynamicBorder? dynamicBorder,
+    Widget? pointerIcon,
+    ByDatePickerStyle? style,
+    String cancelText = 'Cancel',
+    String backText = 'Back',
+    String nextText = 'Next',
+    String confirmText = 'Confirm',
+    Offset offset = const Offset(0, 8),
+    bool barrierDismissible = true,
+    bool fallbackToDialogOnTightSpace = true,
+  }) {
+    final resolvedStyle = ByDatePickerDefaults.resolveStyle(
+      anchorContext,
+      override: style,
+    );
+    final borderConfig = enableDynamicBorder
+        ? (dynamicBorder ??
+            ByDynamicBorder(
+              enabled: true,
+              colors: [
+                resolvedStyle.accentColor!,
+                const Color(0xFF38BDF8),
+              ],
+              width: 2.0,
+              repeatCount: 1,
+              autoStart: true,
+            ))
+        : null;
+
+    return ByPopoverOverlay.show<DateTime>(
+      anchorContext,
+      width: ByDatePickerDefaults.defaultMaxWidth,
+      estimatedHeight: 420.0,
+      offset: offset,
+      backgroundColor: resolvedStyle.backgroundColor,
+      borderColor: resolvedStyle.borderColor,
+      borderRadius: resolvedStyle.borderRadius,
+      dynamicBorder: borderConfig,
+      barrierDismissible: barrierDismissible,
+      fallbackToDialogOnTightSpace: fallbackToDialogOnTightSpace,
+      onFallbackToDialog: () => show(
+        anchorContext,
+        layout: layout,
+        allowLayoutSwitch: allowLayoutSwitch,
+        initialDate: initialDate,
+        firstDate: firstDate,
+        lastDate: lastDate,
+        disableFutureDates: disableFutureDates,
+        disablePastDates: disablePastDates,
+        maxPastDuration: maxPastDuration,
+        maxFutureDuration: maxFutureDuration,
+        selectableDayPredicate: selectableDayPredicate,
+        dateOrder: dateOrder,
+        curveDirection: curveDirection,
+        showPreview: showPreview,
+        previewPosition: previewPosition,
+        calendarScrollDirection: calendarScrollDirection,
+        firstDayOfWeek: firstDayOfWeek,
+        enableCellPulse: enableCellPulse,
+        cellPulseColors: cellPulseColors,
+        cellPulseDuration: cellPulseDuration,
+        showQuickPresets: showQuickPresets,
+        quickPresets: quickPresets,
+        enableDepthBlur: enableDepthBlur,
+        maxBlurSigma: maxBlurSigma,
+        minEdgeOpacity: minEdgeOpacity,
+        wheelCurveRadius: wheelCurveRadius,
+        enableHaptics: enableHaptics,
+        enableDynamicBorder: enableDynamicBorder,
+        dynamicBorder: dynamicBorder,
+        pointerIcon: pointerIcon,
+        style: style,
+        cancelText: cancelText,
+        backText: backText,
+        nextText: nextText,
+        confirmText: confirmText,
+        barrierDismissible: barrierDismissible,
+      ),
+      builder: (_, close) => ByDatePicker(
+        mode: ByDatePickerMode.single,
+        layout: layout,
+        allowLayoutSwitch: allowLayoutSwitch,
+        initialDate: initialDate,
+        firstDate: firstDate,
+        lastDate: lastDate,
+        disableFutureDates: disableFutureDates,
+        disablePastDates: disablePastDates,
+        maxPastDuration: maxPastDuration,
+        maxFutureDuration: maxFutureDuration,
+        selectableDayPredicate: selectableDayPredicate,
+        dateOrder: dateOrder,
+        curveDirection: curveDirection,
+        showPreview: showPreview,
+        previewPosition: previewPosition,
+        calendarScrollDirection: calendarScrollDirection,
+        firstDayOfWeek: firstDayOfWeek,
+        enableCellPulse: enableCellPulse,
+        cellPulseColors: cellPulseColors,
+        cellPulseDuration: cellPulseDuration,
+        showQuickPresets: showQuickPresets,
+        quickPresets: quickPresets,
+        enableDepthBlur: enableDepthBlur,
+        maxBlurSigma: maxBlurSigma,
+        minEdgeOpacity: minEdgeOpacity,
+        wheelCurveRadius: wheelCurveRadius,
+        enableHaptics: enableHaptics,
+        pointerIcon: pointerIcon,
+        style: resolvedStyle,
+        cancelText: cancelText,
+        backText: backText,
+        nextText: nextText,
+        confirmText: confirmText,
+        embedded: true,
+        onConfirmDate: close,
+        onCancel: () => close(null),
+      ),
+    );
+  }
+
+  /// Opens [ByDatePicker] in [ByDatePickerMode.range] anchored to [anchorContext]
+  /// as a target-anchored tooltip/popover, falling back to [showRange] when
+  /// vertical viewport space is too tight.
+  static Future<DateTimeRange?> showRangePopover(
+    BuildContext anchorContext, {
+    ByDatePickerLayout layout = ByDatePickerLayout.multiWheel,
+    bool allowLayoutSwitch = true,
+    DateTimeRange? initialDateRange,
+    DateTime? firstDate,
+    DateTime? lastDate,
+    bool disableFutureDates = false,
+    bool disablePastDates = false,
+    Duration? maxPastDuration,
+    Duration? maxFutureDuration,
+    bool Function(DateTime date)? selectableDayPredicate,
+    ByDateRangeBehavior rangeBehavior = ByDateRangeBehavior.autoPush,
+    bool showDurationBadge = true,
+    ByDateFormatOrder dateOrder = ByDateFormatOrder.dmy,
+    ByDateWheelCurveDirection curveDirection = ByDateWheelCurveDirection.right,
+    bool? showPreview,
+    ByDatePreviewPosition previewPosition = ByDatePreviewPosition.right,
+    Axis calendarScrollDirection = Axis.horizontal,
+    int firstDayOfWeek = DateTime.monday,
+    bool enableCellPulse = true,
+    List<Color>? cellPulseColors,
+    Duration? cellPulseDuration,
+    bool showQuickPresets = false,
+    List<ByDateQuickPreset>? quickPresets,
+    bool enableDepthBlur = true,
+    double maxBlurSigma = ByDatePickerDefaults.defaultMaxBlurSigma,
+    double minEdgeOpacity = ByDatePickerDefaults.defaultMinEdgeOpacity,
+    double wheelCurveRadius = ByDatePickerDefaults.defaultWheelCurveRadius,
+    bool enableHaptics = true,
+    bool enableDynamicBorder = true,
+    ByDynamicBorder? dynamicBorder,
+    Widget? pointerIcon,
+    ByDatePickerStyle? style,
+    String cancelText = 'Cancel',
+    String backText = 'Back',
+    String nextText = 'Next',
+    String confirmText = 'Confirm',
+    Offset offset = const Offset(0, 8),
+    bool barrierDismissible = true,
+    bool fallbackToDialogOnTightSpace = true,
+  }) {
+    final resolvedStyle = ByDatePickerDefaults.resolveStyle(
+      anchorContext,
+      override: style,
+    );
+    final borderConfig = enableDynamicBorder
+        ? (dynamicBorder ??
+            ByDynamicBorder(
+              enabled: true,
+              colors: [
+                resolvedStyle.accentColor!,
+                const Color(0xFF38BDF8),
+              ],
+              width: 2.0,
+              repeatCount: 1,
+              autoStart: true,
+            ))
+        : null;
+
+    return ByPopoverOverlay.show<DateTimeRange>(
+      anchorContext,
+      width: ByDatePickerDefaults.defaultMaxWidth,
+      estimatedHeight: 450.0,
+      offset: offset,
+      backgroundColor: resolvedStyle.backgroundColor,
+      borderColor: resolvedStyle.borderColor,
+      borderRadius: resolvedStyle.borderRadius,
+      dynamicBorder: borderConfig,
+      barrierDismissible: barrierDismissible,
+      fallbackToDialogOnTightSpace: fallbackToDialogOnTightSpace,
+      onFallbackToDialog: () => showRange(
+        anchorContext,
+        layout: layout,
+        allowLayoutSwitch: allowLayoutSwitch,
+        initialDateRange: initialDateRange,
+        firstDate: firstDate,
+        lastDate: lastDate,
+        disableFutureDates: disableFutureDates,
+        disablePastDates: disablePastDates,
+        maxPastDuration: maxPastDuration,
+        maxFutureDuration: maxFutureDuration,
+        selectableDayPredicate: selectableDayPredicate,
+        rangeBehavior: rangeBehavior,
+        showDurationBadge: showDurationBadge,
+        dateOrder: dateOrder,
+        curveDirection: curveDirection,
+        showPreview: showPreview,
+        previewPosition: previewPosition,
+        calendarScrollDirection: calendarScrollDirection,
+        firstDayOfWeek: firstDayOfWeek,
+        enableCellPulse: enableCellPulse,
+        cellPulseColors: cellPulseColors,
+        cellPulseDuration: cellPulseDuration,
+        showQuickPresets: showQuickPresets,
+        quickPresets: quickPresets,
+        enableDepthBlur: enableDepthBlur,
+        maxBlurSigma: maxBlurSigma,
+        minEdgeOpacity: minEdgeOpacity,
+        wheelCurveRadius: wheelCurveRadius,
+        enableHaptics: enableHaptics,
+        enableDynamicBorder: enableDynamicBorder,
+        dynamicBorder: dynamicBorder,
+        pointerIcon: pointerIcon,
+        style: style,
+        cancelText: cancelText,
+        backText: backText,
+        nextText: nextText,
+        confirmText: confirmText,
+        barrierDismissible: barrierDismissible,
+      ),
+      builder: (_, close) => ByDatePicker(
+        mode: ByDatePickerMode.range,
+        layout: layout,
+        allowLayoutSwitch: allowLayoutSwitch,
+        initialDateRange: initialDateRange,
+        firstDate: firstDate,
+        lastDate: lastDate,
+        disableFutureDates: disableFutureDates,
+        disablePastDates: disablePastDates,
+        maxPastDuration: maxPastDuration,
+        maxFutureDuration: maxFutureDuration,
+        selectableDayPredicate: selectableDayPredicate,
+        rangeBehavior: rangeBehavior,
+        showDurationBadge: showDurationBadge,
+        dateOrder: dateOrder,
+        curveDirection: curveDirection,
+        showPreview: showPreview,
+        previewPosition: previewPosition,
+        calendarScrollDirection: calendarScrollDirection,
+        firstDayOfWeek: firstDayOfWeek,
+        enableCellPulse: enableCellPulse,
+        cellPulseColors: cellPulseColors,
+        cellPulseDuration: cellPulseDuration,
+        showQuickPresets: showQuickPresets,
+        quickPresets: quickPresets,
+        enableDepthBlur: enableDepthBlur,
+        maxBlurSigma: maxBlurSigma,
+        minEdgeOpacity: minEdgeOpacity,
+        wheelCurveRadius: wheelCurveRadius,
+        enableHaptics: enableHaptics,
+        pointerIcon: pointerIcon,
+        style: resolvedStyle,
+        cancelText: cancelText,
+        backText: backText,
+        nextText: nextText,
+        confirmText: confirmText,
+        embedded: true,
+        onConfirmRange: close,
+        onCancel: () => close(null),
       ),
     );
   }
@@ -1436,6 +1751,93 @@ class _ByDatePickerState extends State<ByDatePicker> {
     final bool showTopBar = widget.allowLayoutSwitch ||
         _activeLayout == ByDatePickerLayout.stepByStep;
 
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showTopBar) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (widget.allowLayoutSwitch)
+                _buildLayoutSwitcher(resolvedStyle)
+              else
+                const SizedBox.shrink(),
+              if (_activeLayout == ByDatePickerLayout.stepByStep) ...[
+                const SizedBox(width: 8.0),
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: _buildStepIndicatorBar(orderedUnits, resolvedStyle),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10.0),
+        ],
+
+        if (widget.mode == ByDatePickerMode.range) ...[
+          _buildRangeHeader(resolvedStyle),
+          const SizedBox(height: 10.0),
+        ],
+
+        if (widget.showQuickPresets) ...[
+          _buildQuickPresetsBar(resolvedStyle),
+          const SizedBox(height: 10.0),
+        ],
+
+        AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: bodyContent,
+        ),
+        SizedBox(
+          height: _activeLayout == ByDatePickerLayout.calendar ? 10.0 : 14.0,
+        ),
+
+        // Action Footer using ByButton
+        Row(
+          children: [
+            Expanded(
+              child: ByButton(
+                variant: ByButtonVariant.ghost,
+                size: ByButtonSize.medium,
+                foregroundColor: resolvedStyle.activeTextStyle?.color,
+                onPressed: showBack ? _goBack : widget.onCancel,
+                child: Text(showBack ? widget.backText : widget.cancelText),
+              ),
+            ),
+            const SizedBox(width: 12.0),
+            Expanded(
+              child: ByButton(
+                variant: ByButtonVariant.filled,
+                size: ByButtonSize.medium,
+                backgroundColor: resolvedStyle.accentColor,
+                foregroundColor:
+                    resolvedStyle.accentColor!.computeLuminance() > 0.6
+                        ? const Color(0xFF0F172A)
+                        : Colors.white,
+                onPressed: _goNextOrConfirm,
+                child: Text(showNext ? widget.nextText : widget.confirmText),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    if (widget.embedded) {
+      return SizedBox(
+        width: modalWidth,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16.0, 18.0, 16.0, 18.0),
+          child: content,
+        ),
+      );
+    }
+
     return Container(
       width: modalWidth,
       padding: const EdgeInsets.fromLTRB(16.0, 18.0, 16.0, 18.0),
@@ -1451,83 +1853,7 @@ class _ByDatePickerState extends State<ByDatePicker> {
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (showTopBar) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (widget.allowLayoutSwitch)
-                  _buildLayoutSwitcher(resolvedStyle)
-                else
-                  const SizedBox.shrink(),
-                if (_activeLayout == ByDatePickerLayout.stepByStep) ...[
-                  const SizedBox(width: 8.0),
-                  Flexible(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child:
-                          _buildStepIndicatorBar(orderedUnits, resolvedStyle),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 10.0),
-          ],
-
-          if (widget.mode == ByDatePickerMode.range) ...[
-            _buildRangeHeader(resolvedStyle),
-            const SizedBox(height: 10.0),
-          ],
-
-          if (widget.showQuickPresets) ...[
-            _buildQuickPresetsBar(resolvedStyle),
-            const SizedBox(height: 10.0),
-          ],
-
-          AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: bodyContent,
-          ),
-          SizedBox(
-            height: _activeLayout == ByDatePickerLayout.calendar ? 10.0 : 14.0,
-          ),
-
-          // Action Footer using ByButton
-          Row(
-            children: [
-              Expanded(
-                child: ByButton(
-                  variant: ByButtonVariant.ghost,
-                  size: ByButtonSize.medium,
-                  foregroundColor: resolvedStyle.activeTextStyle?.color,
-                  onPressed: showBack ? _goBack : widget.onCancel,
-                  child: Text(showBack ? widget.backText : widget.cancelText),
-                ),
-              ),
-              const SizedBox(width: 12.0),
-              Expanded(
-                child: ByButton(
-                  variant: ByButtonVariant.filled,
-                  size: ByButtonSize.medium,
-                  backgroundColor: resolvedStyle.accentColor,
-                  foregroundColor:
-                      resolvedStyle.accentColor!.computeLuminance() > 0.6
-                          ? const Color(0xFF0F172A)
-                          : Colors.white,
-                  onPressed: _goNextOrConfirm,
-                  child: Text(showNext ? widget.nextText : widget.confirmText),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      child: content,
     );
   }
 }

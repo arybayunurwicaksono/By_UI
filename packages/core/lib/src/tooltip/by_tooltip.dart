@@ -105,6 +105,9 @@ class ByTooltip extends StatefulWidget {
   /// Explicit fixed height for the tooltip.
   final double? height;
 
+  /// Estimated height used for viewport clamping and auto-flip when [height] is null.
+  final double? estimatedHeight;
+
   /// Maximum constrained height for the tooltip.
   final double? maxHeight;
 
@@ -134,6 +137,15 @@ class ByTooltip extends StatefulWidget {
   /// Master switch to enable or disable the tooltip. Defaults to `true`.
   final bool enabled;
 
+  /// Whether hovering over [child] opens the tooltip automatically.
+  ///
+  /// Defaults to `true`. Set to `false` for click-triggered popovers (e.g. pickers).
+  final bool openOnHover;
+
+  /// Whether moving the pointer away from [child] and the tooltip card schedules
+  /// auto-closing. Defaults to `true`. Set to `false` for persistent popovers.
+  final bool closeOnPointerExit;
+
   /// Optional callback invoked when the tooltip opens.
   final VoidCallback? onOpen;
 
@@ -161,6 +173,7 @@ class ByTooltip extends StatefulWidget {
     this.maxWidth,
     this.minWidth,
     this.height,
+    this.estimatedHeight,
     this.maxHeight,
     this.dynamicBorder,
     this.isInteractive = true,
@@ -170,6 +183,8 @@ class ByTooltip extends StatefulWidget {
     this.enableOnTouch = true,
     this.mobileTrigger = ByMobileTrigger.tap,
     this.enabled = true,
+    this.openOnHover = true,
+    this.closeOnPointerExit = true,
     this.onOpen,
     this.onClose,
   }) : assert(
@@ -288,7 +303,7 @@ class ByTooltipState extends State<ByTooltip>
   }
 
   void _onPointerEnter(PointerEnterEvent event) {
-    if (!widget.enabled) return;
+    if (!widget.enabled || !widget.openOnHover) return;
     _isTouchTrigger = false;
     _isHoveringTrigger = true;
     _cursorPosition = event.position;
@@ -312,7 +327,7 @@ class ByTooltipState extends State<ByTooltip>
     _isHoveringTrigger = false;
     _openTimer?.cancel();
 
-    if (_isOpen) {
+    if (_isOpen && widget.closeOnPointerExit) {
       _scheduleClose();
     }
   }
@@ -340,7 +355,9 @@ class ByTooltipState extends State<ByTooltip>
 
   void _onCardExit() {
     _isHoveringCard = false;
-    _scheduleClose();
+    if (widget.closeOnPointerExit) {
+      _scheduleClose();
+    }
   }
 
   void _scheduleClose() {
@@ -448,7 +465,8 @@ class ByTooltipState extends State<ByTooltip>
     final double requestedWidth =
         widget.width ?? (widget.maxWidth ?? 280.0).clamp(160.0, 480.0);
     final double effectiveWidth = requestedWidth.clamp(140.0, maxAllowedWidth);
-    final double estimatedHeight = widget.height ?? 220.0;
+    final double estimatedHeight =
+        widget.estimatedHeight ?? widget.height ?? 220.0;
 
     double left;
     double top;
@@ -566,9 +584,12 @@ class ByTooltipState extends State<ByTooltip>
         borderRadius: widget.borderRadius,
         child: ByTooltipScope(
           onClose: _hide,
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Builder(builder: widget.effectiveBuilder),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (_) => true,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Builder(builder: widget.effectiveBuilder),
+            ),
           ),
         ),
       ),

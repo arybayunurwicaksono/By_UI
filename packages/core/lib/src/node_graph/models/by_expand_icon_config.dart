@@ -2,6 +2,17 @@
 import 'package:flutter/material.dart';
 import '../../dynamic_border/by_dynamic_border.dart';
 
+/// Placement strategy for the expand/collapse button in [ByNodeGraph].
+enum ByExpandPlacement {
+  /// Anchored to the primary node's corner (horizontal) or bottom-center edge (vertical).
+  nodeCorner,
+
+  /// Anchored at the midpoint of the connector line between the primary node
+  /// and its visible partner(s). Falls back to [nodeCorner] when the node has
+  /// no visible partners.
+  partnerMidpoint,
+}
+
 /// Configuration for the expand/collapse corner button and one-shot radar pulse.
 class ByExpandIconConfig {
   /// Global toggle to show or hide the expand/collapse button. Defaults to `true`.
@@ -61,6 +72,9 @@ class ByExpandIconConfig {
   /// Optional custom [ByDynamicBorder] configuration for the loading state.
   final ByDynamicBorder? loadingPulseConfig;
 
+  /// Placement strategy for the expand/collapse button. Defaults to [ByExpandPlacement.nodeCorner].
+  final ByExpandPlacement placement;
+
   /// Creates a [ByExpandIconConfig].
   const ByExpandIconConfig({
     this.enabled = true,
@@ -82,5 +96,6 @@ class ByExpandIconConfig {
     this.loadingPulseDuration = const Duration(milliseconds: 1400),
     this.enableLoadingPulseGlow = true,
     this.loadingPulseConfig,
+    this.placement = ByExpandPlacement.nodeCorner,
   });
 }

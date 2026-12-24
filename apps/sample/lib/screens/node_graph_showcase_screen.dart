@@ -48,6 +48,7 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
   Axis _controlsAxis = Axis.vertical;
   bool _expandIconEnabled = true;
   bool _enablePulse = true;
+  ByExpandPlacement _expandPlacement = ByExpandPlacement.nodeCorner;
   bool _simulateAsyncLoading = true;
   bool _isMaximized = false;
   int _activePresetIndex = 0;
@@ -55,10 +56,13 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
   // Geometry
   ByGraphDirection _direction = ByGraphDirection.horizontal;
   ByEdgeStyle _edgeStyle = ByEdgeStyle.bezier;
+  ByEdgeLabelPosition _edgeLabelPosition = ByEdgeLabelPosition.onLine;
+  double _edgeLabelLineGap = 6.0;
   double _nodeWidth = 210.0;
   double _nodeHeight = 58.0;
   double _horizontalSpacing = 110.0;
   double _verticalSpacing = 24.0;
+  double _partnerSpacing = 24.0;
   double _gridSpacing = 24.0;
 
   // Colors
@@ -123,11 +127,19 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       _edgeStyle = ByEdgeStyle.orthogonal;
       _horizontalSpacing = 36.0;
       _verticalSpacing = 84.0;
+      _partnerSpacing = 72.0;
+      _expandPlacement = ByExpandPlacement.partnerMidpoint;
+      _edgeLabelPosition = ByEdgeLabelPosition.aboveLine;
+      _edgeLabelLineGap = 14.0;
     } else {
       _direction = ByGraphDirection.horizontal;
       _edgeStyle = ByEdgeStyle.bezier;
       _horizontalSpacing = 110.0;
       _verticalSpacing = 24.0;
+      _partnerSpacing = 24.0;
+      _expandPlacement = ByExpandPlacement.nodeCorner;
+      _edgeLabelPosition = ByEdgeLabelPosition.onLine;
+      _edgeLabelLineGap = 6.0;
     }
   }
 
@@ -149,11 +161,15 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       _controlsAxis = Axis.vertical;
       _expandIconEnabled = true;
       _enablePulse = true;
+      _expandPlacement = ByExpandPlacement.nodeCorner;
+      _edgeLabelPosition = ByEdgeLabelPosition.onLine;
+      _edgeLabelLineGap = 6.0;
       _simulateAsyncLoading = true;
       _nodeWidth = 210.0;
       _nodeHeight = 58.0;
       _horizontalSpacing = 110.0;
       _verticalSpacing = 24.0;
+      _partnerSpacing = 24.0;
       _gridSpacing = 24.0;
       _selectedAccentIndex = 0;
       _selectedLoadingBorderColorIndex = 0;
@@ -492,6 +508,42 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           onChanged: (val) =>
                               setState(() => _simulateAsyncLoading = val),
                         ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Expand Button Placement:',
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ByShowcaseChoiceChip(
+                                label: 'Node Corner',
+                                isSelected:
+                                    _expandPlacement ==
+                                    ByExpandPlacement.nodeCorner,
+                                onTap: () => setState(
+                                  () => _expandPlacement =
+                                      ByExpandPlacement.nodeCorner,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ByShowcaseChoiceChip(
+                                label: 'Partner Midpoint',
+                                isSelected:
+                                    _expandPlacement ==
+                                    ByExpandPlacement.partnerMidpoint,
+                                onTap: () => setState(
+                                  () => _expandPlacement =
+                                      ByExpandPlacement.partnerMidpoint,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -564,6 +616,67 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
+                        Text(
+                          'Edge Label Position:',
+                          style: AppTextStyle.fieldLabel.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ByShowcaseChoiceChip(
+                                label: 'On Line',
+                                isSelected:
+                                    _edgeLabelPosition ==
+                                    ByEdgeLabelPosition.onLine,
+                                onTap: () => setState(
+                                  () => _edgeLabelPosition =
+                                      ByEdgeLabelPosition.onLine,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ByShowcaseChoiceChip(
+                                label: 'Above Line',
+                                isSelected:
+                                    _edgeLabelPosition ==
+                                    ByEdgeLabelPosition.aboveLine,
+                                onTap: () => setState(
+                                  () => _edgeLabelPosition =
+                                      ByEdgeLabelPosition.aboveLine,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ByShowcaseChoiceChip(
+                                label: 'Below Line',
+                                isSelected:
+                                    _edgeLabelPosition ==
+                                    ByEdgeLabelPosition.belowLine,
+                                onTap: () => setState(
+                                  () => _edgeLabelPosition =
+                                      ByEdgeLabelPosition.belowLine,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_edgeLabelPosition !=
+                            ByEdgeLabelPosition.onLine) ...[
+                          const SizedBox(height: 10),
+                          ByShowcaseSliderTile(
+                            label: 'Edge Label Line Gap:',
+                            valueText: '${_edgeLabelLineGap.toInt()}px',
+                            value: _edgeLabelLineGap,
+                            min: 0.0,
+                            max: 24.0,
+                            divisions: 12,
+                            onChanged: (val) =>
+                                setState(() => _edgeLabelLineGap = val),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
                         ByShowcaseSliderTile(
                           label: 'Node Width:',
                           valueText: '${_nodeWidth.toInt()}px',
@@ -594,6 +707,17 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
                           divisions: 9,
                           onChanged: (val) =>
                               setState(() => _verticalSpacing = val),
+                        ),
+                        const SizedBox(height: 10),
+                        ByShowcaseSliderTile(
+                          label: 'Partner Spacing:',
+                          valueText: '${_partnerSpacing.toInt()}px',
+                          value: _partnerSpacing,
+                          min: 12.0,
+                          max: 120.0,
+                          divisions: 18,
+                          onChanged: (val) =>
+                              setState(() => _partnerSpacing = val),
                         ),
                         const SizedBox(height: 10),
                         ByShowcaseSliderTile(
@@ -834,13 +958,17 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
         nodeHeight: _nodeHeight,
         horizontalSpacing: _horizontalSpacing,
         verticalSpacing: _verticalSpacing,
+        partnerSpacing: _partnerSpacing,
         gridSpacing: _gridSpacing,
         showEdgeArrows: _showEdgeArrows,
+        edgeLabelPosition: _edgeLabelPosition,
+        edgeLabelLineGap: _edgeLabelLineGap,
         canvasBackgroundColor: colors.scaffoldBg,
       ),
       expandIconConfig: ByExpandIconConfig(
         enabled: _expandIconEnabled,
         enablePulse: _enablePulse,
+        placement: _expandPlacement,
         backgroundColor: accentColor,
         iconColor: accentColor.computeLuminance() > 0.55
             ? const Color(0xFF0F172A)
@@ -1038,11 +1166,21 @@ class _NodeGraphShowcaseScreenState extends State<NodeGraphShowcaseScreen> {
       '    verticalSpacing: ${_verticalSpacing.toStringAsFixed(0)},',
     );
     buffer.writeln('    gridSpacing: ${_gridSpacing.toStringAsFixed(0)},');
+    buffer.writeln('    partnerSpacing: ${_partnerSpacing.toStringAsFixed(0)},');
     buffer.writeln('    showEdgeArrows: $_showEdgeArrows,');
+    if (_edgeLabelPosition != ByEdgeLabelPosition.onLine) {
+      buffer.writeln('    edgeLabelPosition: $_edgeLabelPosition,');
+      buffer.writeln(
+        '    edgeLabelLineGap: ${_edgeLabelLineGap.toStringAsFixed(1)},',
+      );
+    }
     buffer.writeln('  ),');
     buffer.writeln('  expandIconConfig: const ByExpandIconConfig(');
     buffer.writeln('    enabled: $_expandIconEnabled,');
     buffer.writeln('    enablePulse: $_enablePulse,');
+    if (_expandPlacement != ByExpandPlacement.nodeCorner) {
+      buffer.writeln('    placement: $_expandPlacement,');
+    }
     buffer.writeln('  ),');
     if (_simulateAsyncLoading) {
       buffer.writeln('  onBeforeExpand: (node) async {');

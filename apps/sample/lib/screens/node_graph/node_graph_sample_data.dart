@@ -755,6 +755,24 @@ class NodeGraphSampleFactory {
     );
 
     const edges = [
+      ByEdge(
+        sourceId: 'fam_root',
+        targetId: 'fam_root_wife',
+        label: 'Spouse',
+        type: ByEdgeType.lateral,
+      ),
+      ByEdge(
+        sourceId: 'fam_anak_1',
+        targetId: 'fam_istri_1',
+        label: 'Spouse',
+        type: ByEdgeType.lateral,
+      ),
+      ByEdge(
+        sourceId: 'fam_anak_2',
+        targetId: 'fam_suami_2',
+        label: 'Spouse',
+        type: ByEdgeType.lateral,
+      ),
       ByEdge(sourceId: 'fam_root', targetId: 'fam_anak_1'),
       ByEdge(sourceId: 'fam_root', targetId: 'fam_anak_2'),
       ByEdge(sourceId: 'fam_root', targetId: 'fam_anak_3'),

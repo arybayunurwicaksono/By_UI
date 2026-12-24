@@ -248,7 +248,7 @@ class _ByCalendarViewState extends State<ByCalendarView> {
   List<Color> _effectivePulseColors(ByDatePickerStyle style) {
     return widget.cellPulseColors ??
         style.cellPulseColors ??
-        [style.accentColor!, const Color(0xFF6366F1)];
+        [style.accentColor!, const Color(0xFF38BDF8)];
   }
 
   Duration _effectivePulseDuration(ByDatePickerStyle style,

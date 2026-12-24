@@ -806,6 +806,14 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
                             cfg: cfg,
                             expandCfg: expandCfg,
                           ),
+                        for (final node in _visibleNodes)
+                          if (_shouldShowExpandIcon(node, expandCfg) &&
+                              _usesPartnerMidpointPlacement(node, expandCfg))
+                            _buildPartnerMidpointExpandPositioned(
+                              node: node,
+                              cfg: cfg,
+                              expandCfg: expandCfg,
+                            ),
                       ],
                     ),
                   ),
@@ -1135,17 +1143,62 @@ class _ByNodeGraphState<T> extends State<ByNodeGraph<T>>
     );
   }
 
+  bool _shouldShowExpandIcon(ByNode<T> node, ByExpandIconConfig expandCfg) {
+    return (node.showExpandIcon ?? expandCfg.enabled) &&
+        (!expandCfg.hideWhenNoChildren ||
+            node.hasChildren ||
+            widget.onExpandRequest != null);
+  }
+
+  bool _usesPartnerMidpointPlacement(
+    ByNode<T> node,
+    ByExpandIconConfig expandCfg,
+  ) {
+    return expandCfg.placement == ByExpandPlacement.partnerMidpoint &&
+        node.showPartners &&
+        node.partners.isNotEmpty;
+  }
+
+  Widget _buildPartnerMidpointExpandPositioned({
+    required ByNode<T> node,
+    required ByGraphConfig cfg,
+    required ByExpandIconConfig expandCfg,
+  }) {
+    final partnerPos = node.partners.last.position;
+    final bool isVertical = cfg.direction == ByGraphDirection.vertical;
+    final double centerX = isVertical
+        ? (node.position.dx + partnerPos.dx + cfg.nodeWidth) / 2
+        : node.position.dx + (cfg.nodeWidth / 2);
+    final double centerY = isVertical
+        ? node.position.dy + (cfg.nodeHeight / 2)
+        : (node.position.dy + partnerPos.dy + cfg.nodeHeight) / 2;
+    final isLoading = node.isLoading || _loadingNodeIds.contains(node.id);
+
+    return AnimatedPositioned(
+      key: ValueKey('${node.id}_expand_midpoint'),
+      duration: cfg.layoutAnimationDuration,
+      curve: Curves.easeOutCubic,
+      left: centerX - (expandCfg.size / 2),
+      top: centerY - (expandCfg.size / 2),
+      width: expandCfg.size,
+      height: expandCfg.size,
+      child: ByExpandPulseButton(
+        isExpanded: node.isExpanded,
+        isLoading: isLoading,
+        config: expandCfg,
+        onTap: () => _toggleNodeExpand(node),
+      ),
+    );
+  }
+
   Widget _buildNodePositioned({
     required BuildContext context,
     required ByNode<T> node,
     required ByGraphConfig cfg,
     required ByExpandIconConfig expandCfg,
   }) {
-    final bool shouldShowExpandIcon =
-        (node.showExpandIcon ?? expandCfg.enabled) &&
-            (!expandCfg.hideWhenNoChildren ||
-                node.hasChildren ||
-                widget.onExpandRequest != null);
+    final bool shouldShowExpandIcon = _shouldShowExpandIcon(node, expandCfg) &&
+        !_usesPartnerMidpointPlacement(node, expandCfg);
     final link = _nodeLinks.putIfAbsent(node.id, () => LayerLink());
     final isLoading = node.isLoading || _loadingNodeIds.contains(node.id);
 

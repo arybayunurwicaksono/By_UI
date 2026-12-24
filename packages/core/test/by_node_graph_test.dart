@@ -1068,5 +1068,191 @@ void main() {
       final childCenterX = child.position.dx + 210 / 2;
       expect(childCenterX, closeTo(pairCenterX, 0.01));
     });
+
+    testWidgets(
+        'ByExpandPlacement.partnerMidpoint places expand button at partner connector midpoint and expands children',
+        (tester) async {
+      final spouse = ByNode<String>(id: 'mother', data: 'Mother');
+      final child = ByNode<String>(id: 'target', data: 'Target');
+      final father = ByNode<String>(
+        id: 'father',
+        data: 'Father',
+        isExpanded: false,
+        partners: [spouse],
+        children: [child],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByNodeGraph<String>(
+              rootNode: father,
+              config: const ByGraphConfig(
+                direction: ByGraphDirection.vertical,
+                edgeStyle: ByEdgeStyle.orthogonal,
+                nodeWidth: 180,
+                nodeHeight: 56,
+                partnerSpacing: 24,
+              ),
+              expandIconConfig: const ByExpandIconConfig(
+                placement: ByExpandPlacement.partnerMidpoint,
+              ),
+              edges: const [
+                ByEdge(
+                  sourceId: 'father',
+                  targetId: 'mother',
+                  label: 'Spouse',
+                  type: ByEdgeType.lateral,
+                  labelPosition: ByEdgeLabelPosition.aboveLine,
+                ),
+                ByEdge(sourceId: 'father', targetId: 'target'),
+              ],
+              nodeBuilder: (context, node) => Center(child: Text(node.data)),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      final fatherCenter = tester.getCenter(find.text('Father'));
+      final motherCenter = tester.getCenter(find.text('Mother'));
+      final expandCenter = tester.getCenter(find.byIcon(Icons.add));
+
+      final expectedMidX = (fatherCenter.dx + motherCenter.dx) / 2;
+      expect(expandCenter.dx, closeTo(expectedMidX, 1.0));
+      expect(expandCenter.dy, closeTo(fatherCenter.dy, 1.0));
+      expect(find.text('Target'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Target'), findsOneWidget);
+      expect(find.byIcon(Icons.remove), findsOneWidget);
+    });
+
+    testWidgets(
+        'ByExpandPlacement.nodeCorner (default) anchors expand button to primary node bottom edge in vertical mode',
+        (tester) async {
+      final spouse = ByNode<String>(id: 'mother', data: 'Mother');
+      final child = ByNode<String>(id: 'target', data: 'Target');
+      final father = ByNode<String>(
+        id: 'father',
+        data: 'Father',
+        partners: [spouse],
+        children: [child],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByNodeGraph<String>(
+              rootNode: father,
+              config: const ByGraphConfig(
+                direction: ByGraphDirection.vertical,
+                nodeWidth: 180,
+                nodeHeight: 56,
+                partnerSpacing: 24,
+              ),
+              nodeBuilder: (context, node) => Center(child: Text(node.data)),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      final fatherCenter = tester.getCenter(find.text('Father'));
+      final expandCenter = tester.getCenter(find.byIcon(Icons.add));
+
+      expect(expandCenter.dx, closeTo(fatherCenter.dx, 1.0));
+      expect(expandCenter.dy, closeTo(fatherCenter.dy + 28, 1.0));
+    });
+
+    testWidgets(
+        'ByExpandPlacement.partnerMidpoint falls back to nodeCorner when node has no visible partners',
+        (tester) async {
+      final child = ByNode<String>(id: 'c1', data: 'Child');
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Solo Parent',
+        children: [child],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByNodeGraph<String>(
+              rootNode: root,
+              config: const ByGraphConfig(
+                direction: ByGraphDirection.vertical,
+                nodeWidth: 180,
+                nodeHeight: 56,
+              ),
+              expandIconConfig: const ByExpandIconConfig(
+                placement: ByExpandPlacement.partnerMidpoint,
+              ),
+              nodeBuilder: (context, node) => Center(child: Text(node.data)),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      final rootCenter = tester.getCenter(find.text('Solo Parent'));
+      final expandCenter = tester.getCenter(find.byIcon(Icons.add));
+
+      expect(expandCenter.dx, closeTo(rootCenter.dx, 1.0));
+      expect(expandCenter.dy, closeTo(rootCenter.dy + 28, 1.0));
+    });
+
+    testWidgets(
+        'renders edge labels with ByEdgeLabelPosition and labelOffset without errors',
+        (tester) async {
+      final root = ByNode<String>(
+        id: 'root',
+        data: 'Root',
+        isExpanded: true,
+        children: [
+          ByNode<String>(id: 'c1', data: 'Child 1'),
+          ByNode<String>(id: 'c2', data: 'Child 2'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByNodeGraph<String>(
+              rootNode: root,
+              config: const ByGraphConfig(
+                edgeLabelPosition: ByEdgeLabelPosition.belowLine,
+                edgeLabelLineGap: 8.0,
+              ),
+              edges: const [
+                ByEdge(
+                  sourceId: 'root',
+                  targetId: 'c1',
+                  label: 'Above',
+                  labelPosition: ByEdgeLabelPosition.aboveLine,
+                  labelOffset: Offset(4, -2),
+                ),
+                ByEdge(
+                  sourceId: 'root',
+                  targetId: 'c2',
+                  label: 'Default Below',
+                ),
+              ],
+              nodeBuilder: (context, node) => Center(child: Text(node.data)),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Root'), findsOneWidget);
+      expect(find.text('Child 1'), findsOneWidget);
+      expect(find.text('Child 2'), findsOneWidget);
+    });
   });
 }

@@ -443,5 +443,44 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(currentLabel), findsOneWidget);
     });
+
+    testWidgets(
+        'ByDatePicker.showPopover anchors to trigger and returns selected date',
+        (tester) async {
+      DateTime? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: Builder(
+                  builder: (anchorCtx) => ElevatedButton(
+                    onPressed: () async {
+                      picked = await ByDatePicker.showPopover(
+                        anchorCtx,
+                        initialDate: DateTime(2026, 8, 20),
+                        fallbackToDialogOnTightSpace: false,
+                      );
+                    },
+                    child: const Text('Open Date Popover'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Date Popover'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ByDatePicker), findsOneWidget);
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+
+      expect(picked, DateTime(2026, 8, 20));
+    });
   });
 }

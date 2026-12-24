@@ -132,6 +132,8 @@ class ByEdgePainter extends CustomPainter {
           sourcePos: sourcePos,
           targetPos: targetPos,
           label: edge.label,
+          labelPosition: edge.labelPosition ?? config.edgeLabelPosition,
+          labelOffset: edge.labelOffset,
           strokePaint: hierarchyPaint,
           arrowPaint: arrowPaint,
         );
@@ -141,6 +143,8 @@ class ByEdgePainter extends CustomPainter {
           sourcePos: sourcePos,
           targetPos: targetPos,
           label: edge.label,
+          labelPosition: edge.labelPosition ?? config.edgeLabelPosition,
+          labelOffset: edge.labelOffset,
           strokePaint: lateralPaint,
         );
       }
@@ -157,6 +161,8 @@ class ByEdgePainter extends CustomPainter {
           sourcePos: sourcePos,
           targetPos: targetPos,
           label: edge.label,
+          labelPosition: edge.labelPosition ?? config.edgeLabelPosition,
+          labelOffset: edge.labelOffset,
           strokePaint: focusedStrokePaint,
           arrowPaint: focusedArrowPaint,
           accentLabelColor: activeFocusColor,
@@ -242,6 +248,8 @@ class ByEdgePainter extends CustomPainter {
     required Offset sourcePos,
     required Offset targetPos,
     required String? label,
+    ByEdgeLabelPosition labelPosition = ByEdgeLabelPosition.onLine,
+    Offset labelOffset = Offset.zero,
     required Paint strokePaint,
     required Paint arrowPaint,
     Color? accentLabelColor,
@@ -288,6 +296,8 @@ class ByEdgePainter extends CustomPainter {
           canvas,
           labelPos,
           label,
+          labelPosition: labelPosition,
+          labelOffset: labelOffset,
           accentColor: accentLabelColor,
         );
       }
@@ -322,6 +332,8 @@ class ByEdgePainter extends CustomPainter {
         canvas,
         mid,
         label,
+        labelPosition: labelPosition,
+        labelOffset: labelOffset,
         accentColor: accentLabelColor,
       );
     }
@@ -332,6 +344,8 @@ class ByEdgePainter extends CustomPainter {
     required Offset sourcePos,
     required Offset targetPos,
     required String? label,
+    ByEdgeLabelPosition labelPosition = ByEdgeLabelPosition.onLine,
+    Offset labelOffset = Offset.zero,
     required Paint strokePaint,
   }) {
     final bool isVertical = config.direction == ByGraphDirection.vertical;
@@ -380,7 +394,13 @@ class ByEdgePainter extends CustomPainter {
 
     if (label != null && label.isNotEmpty) {
       final mid = Offset.lerp(start, end, 0.5)!;
-      _drawLabelPill(canvas, mid, label);
+      _drawLabelPill(
+        canvas,
+        mid,
+        label,
+        labelPosition: labelPosition,
+        labelOffset: labelOffset,
+      );
     }
   }
 
@@ -432,6 +452,8 @@ class ByEdgePainter extends CustomPainter {
     Canvas canvas,
     Offset center,
     String text, {
+    ByEdgeLabelPosition labelPosition = ByEdgeLabelPosition.onLine,
+    Offset labelOffset = Offset.zero,
     Color? accentColor,
   }) {
     final textPainter = TextPainter(
@@ -446,11 +468,22 @@ class ByEdgePainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
+    final double pillHeight = textPainter.height + 6;
+    final double verticalShift = switch (labelPosition) {
+      ByEdgeLabelPosition.onLine => 0.0,
+      ByEdgeLabelPosition.aboveLine =>
+        -((pillHeight / 2) + config.edgeLabelLineGap),
+      ByEdgeLabelPosition.belowLine =>
+        (pillHeight / 2) + config.edgeLabelLineGap,
+    };
+    final Offset effectiveCenter =
+        center + Offset(0, verticalShift) + labelOffset;
+
     final rect = RRect.fromRectAndRadius(
       Rect.fromCenter(
-        center: center,
+        center: effectiveCenter,
         width: textPainter.width + 12,
-        height: textPainter.height + 6,
+        height: pillHeight,
       ),
       const Radius.circular(8),
     );
@@ -470,8 +503,8 @@ class ByEdgePainter extends CustomPainter {
     textPainter.paint(
       canvas,
       Offset(
-        center.dx - (textPainter.width / 2),
-        center.dy - (textPainter.height / 2),
+        effectiveCenter.dx - (textPainter.width / 2),
+        effectiveCenter.dy - (textPainter.height / 2),
       ),
     );
   }

@@ -57,6 +57,13 @@ export 'src/date_picker/by_date_picker_enums.dart';
 export 'src/date_picker/by_date_picker_style.dart';
 export 'src/date_picker/by_radial_wheel.dart';
 
+// TimePicker Component
+export 'src/time_picker/by_analog_clock_view.dart';
+export 'src/time_picker/by_time_picker.dart';
+export 'src/time_picker/by_time_picker_defaults.dart';
+export 'src/time_picker/by_time_picker_enums.dart';
+export 'src/time_picker/by_time_picker_style.dart';
+
 // Auto Shimmer Component
 export 'src/skeleton/by_auto_shimmer.dart';
 export 'src/skeleton/by_bone.dart';
@@ -69,6 +76,7 @@ export 'src/sidebar/by_sidebar.dart';
 export 'src/tab_bar/by_tab_bar.dart';
 
 // Tooltip & Popover Component
+export 'src/tooltip/by_popover_overlay.dart';
 export 'src/tooltip/by_tooltip.dart';
 export 'src/tooltip/by_tooltip_enums.dart';
 
@@ -87,5 +95,5 @@ export 'src/node_graph/widgets/by_node_graph_controller.dart';
 /// Package metadata and library version constants.
 abstract final class ByUI {
   /// Current semantic version of the ByUI component library.
-  static const String version = '0.2.6';
+  static const String version = '0.2.7';
 }

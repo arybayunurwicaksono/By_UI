@@ -28,6 +28,7 @@ export default defineConfig({
         items: [
           { text: 'ByTextField', link: '/components/by-text-field' },
           { text: 'ByDatePicker', link: '/components/by-date-picker' },
+          { text: 'ByTimePicker', link: '/components/by-time-picker' },
         ],
       },
       {

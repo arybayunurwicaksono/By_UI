@@ -20,8 +20,8 @@ hero:
       link: https://by-ui-showcase.vercel.app/
 
 features:
-  - title: ByTextField & ByDatePicker
-    details: Kinetic validation, debounced search with slow loading perimeter pulses, 3-column radial wheels, step-by-step pickers, and scrollable calendars.
+  - title: Inputs, Date & Time Pickers
+    details: Kinetic ByTextField validation/search, radial & calendar ByDatePicker, and wheel/analog-dial ByTimePicker with anchored popovers.
   - title: Dynamic Perimeter Pulses
     details: Signature 3-phase laser border beams and loading pulses across ByButton, ByAppBar, ByTabBar, ByBottomNav, ByTextField, and ByTooltip.
   - title: Sensor & Hover Parallax

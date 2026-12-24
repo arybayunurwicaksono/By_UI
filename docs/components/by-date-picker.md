@@ -32,6 +32,16 @@ final pickedRange = await ByDatePicker.showRange(
 );
 ```
 
+## Anchored Popover
+
+```dart
+final popoverDate = await ByDatePicker.showPopover(
+  context,
+  layout: ByDatePickerLayout.calendar,
+  disableFutureDates: true,
+);
+```
+
 ## Key Features
 
 - **Layouts (`ByDatePickerLayout`)**: `multiWheel`, `stepByStep`, `calendar`.

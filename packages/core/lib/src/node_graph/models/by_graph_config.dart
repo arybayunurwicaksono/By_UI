@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'by_edge.dart';
 
 /// Growth direction of the hierarchy tree in [ByNodeGraph].
 enum ByGraphDirection {
@@ -92,6 +93,14 @@ class ByGraphConfig {
   /// Size of directional edge arrowheads in logical pixels. Defaults to `7.0`.
   final double edgeArrowSize;
 
+  /// Default label position relative to the edge line. Defaults to [ByEdgeLabelPosition.onLine].
+  final ByEdgeLabelPosition edgeLabelPosition;
+
+  /// Extra vertical gap in logical pixels between the edge line and label pill
+  /// when using [ByEdgeLabelPosition.aboveLine] or [ByEdgeLabelPosition.belowLine].
+  /// Defaults to `6.0`.
+  final double edgeLabelLineGap;
+
   /// Creates a [ByGraphConfig].
   const ByGraphConfig({
     this.direction = ByGraphDirection.horizontal,
@@ -114,5 +123,7 @@ class ByGraphConfig {
     this.lateralEdgeWidth = 1.5,
     this.showEdgeArrows = true,
     this.edgeArrowSize = 7.0,
+    this.edgeLabelPosition = ByEdgeLabelPosition.onLine,
+    this.edgeLabelLineGap = 6.0,
   });
 }

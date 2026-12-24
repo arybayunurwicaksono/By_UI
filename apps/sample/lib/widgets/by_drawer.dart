@@ -56,7 +56,7 @@ class ByDrawer extends StatelessWidget {
                       children: [
                         // Active Components Section
                         _buildSectionHeader(
-                          'AVAILABLE COMPONENTS (14)',
+                          'AVAILABLE COMPONENTS (15)',
                           colors,
                         ),
                         const SizedBox(height: 8),
@@ -210,7 +210,8 @@ class ByDrawer extends StatelessWidget {
 
                         _buildDrawerItem(
                           title: 'ByTextField',
-                          subtitle: 'Kinetic input with debounce pulse & tooltip',
+                          subtitle:
+                              'Kinetic input with debounce pulse & tooltip',
                           icon: Icons.text_fields_rounded,
                           isActive: activeComponent == 'ByTextField',
                           badgeText: 'New',
@@ -229,6 +230,18 @@ class ByDrawer extends StatelessWidget {
                           badgeColor: AppColors.cyanAccent,
                           colors: colors,
                           onTap: () => _handleSelect(context, 'ByDatePicker'),
+                        ),
+                        const SizedBox(height: 6),
+
+                        _buildDrawerItem(
+                          title: 'ByTimePicker',
+                          subtitle: 'Radial wheel & analog clock picker',
+                          icon: Icons.access_time_rounded,
+                          isActive: activeComponent == 'ByTimePicker',
+                          badgeText: 'New',
+                          badgeColor: AppColors.cyanAccent,
+                          colors: colors,
+                          onTap: () => _handleSelect(context, 'ByTimePicker'),
                         ),
 
                         const SizedBox(height: 18),

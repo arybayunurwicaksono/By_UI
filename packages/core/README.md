@@ -42,16 +42,25 @@ A modern, highly customizable Flutter UI component library featuring dynamic bor
 | :---: | :---: | :---: | :---: |
 | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_text_field.gif" width="210" alt="ByTextField Kinetic Motion, Debounce & Search" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_wheel_calendar.gif" width="210" alt="ByDatePicker Wheel and Scrollable Calendar" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_step_by_step.gif" width="210" alt="ByDatePicker Step-by-Step Selection" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_appbar_loading.gif" width="210" alt="ByAppBar Static and Floating Loading Pulse" /> |
 
+### Time Pickers
+| Time Picker (`Radial Wheels`) | Time Picker (`Analog Dial`) |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/0.2.7/ByTimePicker%20-%20wheels.png" width="210" alt="ByTimePicker Radial Wheels" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/0.2.7/ByTimePicker%20-%20analog.png" width="210" alt="ByTimePicker Interactive Analog Dial" /> |
+
 ---
 
 ## Features
 
+* **ByTimePicker (Radial Wheels, Step-by-Step & Analog Clock Dial)**:
+  * **3 Presentation Layouts**: `multiWheel` radial columns, guided `stepByStep` (`ByTabBar` + `Next`/`Back`/`Confirm`), and interactive `analog` clock dial (`ByAnalogClockView`) with `allowLayoutSwitch` and `ByDynamicBorderLayer` dial pulses.
+  * **Single, Range & Popover Modes**: `ByTimePicker.show`, `ByTimePicker.showRange` (`autoPush`/`hardClamp`, `allowOvernightRange`, `showDurationBadge`), `ByTimePicker.showPopover`, and `ByTimePicker.showRangePopover`.
+  * **Time Formats & Restrictions**: 12-hour (`h12` with `AM`/`PM`) and 24-hour (`h24`), `minuteInterval`, `minTime`/`maxTime`, `disableFutureTimes`, `disablePastTimes`, and `showQuickPresets`.
 * **ByTextField (Kinetic Input, Search & Clear Effects)**:
   * **Unified `type` Presets (`ByTextFieldType`)**: `text`, `password` (`*` masking + suffix obscure toggle), `search` (`ByTextField.search`), `number`, `decimal`, `email`, `phone`, `url`, and `multiline` with custom `width`, `height`, `padding`, and `borderRadius`.
   * **Debounce Validation, Search & Clear Effects**: Periodic `topLeft` `isLoading` pulse (`onSearch` / `onAsyncValidate`), suffix `ByTooltip` error info, kinetic motion (`scalePop`, `shake`, `shakeAndTilt`, `nod`, `squashPop`), `enableAmbientGlow`, `enableTintFlash`, `enableHoverSheen`, and `ByTextFieldClearEffect` (`fade`, `tiltDrop`, `scatter`).
 * **ByDatePicker (Radial Wheels & Scrollable Calendar)**:
   * **3 Presentation Layouts**: 3-column `multiWheel` with hold-to-focus, guided `stepByStep` (`ByTabBar` + `Next`/`Back`/`Confirm`), and scrollable `calendar` (`PageView` / `ListView`) with `ByDynamicBorderLayer` cell/range pulses.
-  * **Single & Range + Restrictions**: `ByDateWheelCurveDirection` (`)`, `|`, `(`), `ByDateFormatOrder` (`dmy`, `mdy`, `ymd`), `ByDatePreviewPosition` with weekday preview, `allowLayoutSwitch`, `showQuickPresets`, `Jump to Today`, and relative date bounds (`disableFutureDates`, `disablePastDates`, `maxPastDuration`).
+  * **Single & Range + Restrictions**: `ByDateWheelCurveDirection` (`)`, `|`, `(`), `ByDateFormatOrder` (`dmy`, `mdy`, `ymd`), `ByDatePreviewPosition` with weekday preview, `allowLayoutSwitch`, `showQuickPresets`, `Jump to Today`, `showPopover`/`showRangePopover`, and relative date bounds (`disableFutureDates`, `disablePastDates`, `maxPastDuration`).
 * **ByButton (Flagship Interactive Button & Dynamic Border Pulse)**:
   * **Dynamic Perimeter Beam Sweep (`ByDynamicBorderLayer`)**: High-energy gradient beam that traces the continuous rounded perimeter and corner curves of the button.
   * **State-Transition Energy Pulse**: Automatically triggers a vibrant border pulse when transitioning from disabled to enabled mode (`enableTransitionPulseColors`).
@@ -108,7 +117,7 @@ A modern, highly customizable Flutter UI component library featuring dynamic bor
 * **ByNodeGraph (Interactive Expandable Node Graph)**:
   * **Collision-Free Auto-Layout (`ByLayoutEngine`)**: Automatically computes subtree heights and smoothly repositions nodes when branches expand or collapse.
   * **Infinite 2D Canvas & Grid**: Smooth pan/zoom with viewport-synced infinite square grid background (`showGrid`, `ByGraphConfig`).
-  * **Dynamic Border Loading & Radar Pulse**: Corner expand/collapse button supports one-shot radar pulses and a `ByButton`-style rotating `ByDynamicBorderLayer` during async `onBeforeExpand` / `onExpandRequest` fetching.
+  * **Dynamic Border Loading & Radar Pulse**: Corner or partner-midpoint (`ByExpandPlacement.partnerMidpoint`) expand/collapse button supports one-shot radar pulses and a `ByButton`-style rotating `ByDynamicBorderLayer` during async `onBeforeExpand` / `onExpandRequest` fetching, plus configurable edge label alignment (`ByEdgeLabelPosition`, `labelOffset`).
   * **Node-Tap Tooltips & Controller**: Custom anchored tooltips (`enableNodeTooltip`, `nodeTooltipBuilder`) and programmatic `ByNodeGraphController` (`expandAll`, `collapseAll`, `focusOnNode`, `resetZoom`).
 
 * **ByTooltip / ByPopover / ByHoverCard (Interactive Contextual Tooltips & Popovers)**:
@@ -161,7 +170,7 @@ Add `by_ui` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  by_ui: ^0.2.6
+  by_ui: ^0.2.7
 ```
 
 Or run:
@@ -697,6 +706,41 @@ final pickedRange = await ByDatePicker.showRange(
   calendarScrollDirection: Axis.horizontal,
   enableCellPulse: true,
   rangeBehavior: ByDateRangeBehavior.autoPush,
+);
+
+// Single or range anchored popover
+final popoverDate = await ByDatePicker.showPopover(
+  context,
+  layout: ByDatePickerLayout.calendar,
+  disableFutureDates: true,
+);
+```
+
+---
+
+### ByTimePicker
+
+#### 16. Radial Wheel, Step-by-Step, & Analog Dial Time Picker
+
+Supports `ByTimePickerLayout.multiWheel`, `stepByStep`, and `analog`, 12h/24h formats, single/range selection, overnight ranges, and anchored popovers:
+
+```dart
+// Single time picker modal (wheels or analog dial)
+final pickedTime = await ByTimePicker.show(
+  context,
+  layout: ByTimePickerLayout.analog,
+  allowLayoutSwitch: true,
+  format: ByTimeFormat.h12,
+  minuteInterval: 5,
+  showQuickPresets: true,
+);
+
+// Range time picker anchored popover
+final pickedTimeRange = await ByTimePicker.showRangePopover(
+  context,
+  layout: ByTimePickerLayout.multiWheel,
+  allowOvernightRange: true,
+  showDurationBadge: true,
 );
 ```
 

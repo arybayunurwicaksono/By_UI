@@ -31,6 +31,7 @@ class _DatePickerShowcaseScreenState extends State<DatePickerShowcaseScreen> {
   // 1. Mode, Layout & Range Validation
   ByDatePickerMode _mode = ByDatePickerMode.single;
   ByDatePickerLayout _layout = ByDatePickerLayout.multiWheel;
+  bool _usePopover = false;
   bool _allowLayoutSwitch = true;
   bool _showQuickPresets = false;
   ByDateFormatOrder _dateOrder = ByDateFormatOrder.dmy;
@@ -87,6 +88,7 @@ class _DatePickerShowcaseScreenState extends State<DatePickerShowcaseScreen> {
       _activePresetIndex = 0;
       _mode = ByDatePickerMode.single;
       _layout = ByDatePickerLayout.multiWheel;
+      _usePopover = false;
       _allowLayoutSwitch = true;
       _showQuickPresets = false;
       _dateOrder = ByDateFormatOrder.dmy;
@@ -138,7 +140,7 @@ class _DatePickerShowcaseScreenState extends State<DatePickerShowcaseScreen> {
     };
   }
 
-  Future<void> _openDatePicker() async {
+  Future<void> _openDatePicker(BuildContext anchorContext) async {
     final accent = _accentSwatches[_accentColorIndex];
     final style = ByDatePickerStyle(accentColor: accent, pointerColor: accent);
 
@@ -150,32 +152,69 @@ class _DatePickerShowcaseScreenState extends State<DatePickerShowcaseScreen> {
     final cellPulseDuration = Duration(milliseconds: _cellPulseMs.toInt());
 
     if (_mode == ByDatePickerMode.single) {
-      final result = await ByDatePicker.show(
-        context,
-        layout: _layout,
-        allowLayoutSwitch: _allowLayoutSwitch,
-        showQuickPresets: _showQuickPresets,
-        initialDate: _selectedDate,
-        disableFutureDates: _disableFutureDates,
-        disablePastDates: _disablePastDates,
-        maxPastDuration: maxPast,
-        dateOrder: _dateOrder,
-        curveDirection: _curveDirection,
-        showPreview: _showPreview,
-        previewPosition: _previewPosition,
-        calendarScrollDirection: _calendarScrollDirection,
-        firstDayOfWeek: _firstDayOfWeek,
-        enableCellPulse: _enableCellPulse,
-        cellPulseColors: [cellPulseColor, AppColors.primaryAccent],
-        cellPulseDuration: cellPulseDuration,
-        enableDepthBlur: _enableDepthBlur,
-        maxBlurSigma: _maxBlurSigma,
-        minEdgeOpacity: _minEdgeOpacity,
-        wheelCurveRadius: _wheelCurveRadius,
-        enableHaptics: _enableHaptics,
-        enableDynamicBorder: _enableDynamicBorder,
-        style: style,
-      );
+      final result = _usePopover
+          ? await ByDatePicker.showPopover(
+              anchorContext,
+              layout: _layout,
+              allowLayoutSwitch: _allowLayoutSwitch,
+              showQuickPresets: _showQuickPresets,
+              initialDate: _selectedDate,
+              disableFutureDates: _disableFutureDates,
+              disablePastDates: _disablePastDates,
+              maxPastDuration: maxPast,
+              dateOrder: _dateOrder,
+              curveDirection: _curveDirection,
+              showPreview: _showPreview,
+              previewPosition: _previewPosition,
+              calendarScrollDirection: _calendarScrollDirection,
+              firstDayOfWeek: _firstDayOfWeek,
+              enableCellPulse: _enableCellPulse,
+              cellPulseColors: [
+                cellPulseColor,
+                cellPulseColor == AppColors.cyanAccent
+                    ? const Color(0xFF38BDF8)
+                    : cellPulseColor,
+              ],
+              cellPulseDuration: cellPulseDuration,
+              enableDepthBlur: _enableDepthBlur,
+              maxBlurSigma: _maxBlurSigma,
+              minEdgeOpacity: _minEdgeOpacity,
+              wheelCurveRadius: _wheelCurveRadius,
+              enableHaptics: _enableHaptics,
+              enableDynamicBorder: _enableDynamicBorder,
+              style: style,
+            )
+          : await ByDatePicker.show(
+              context,
+              layout: _layout,
+              allowLayoutSwitch: _allowLayoutSwitch,
+              showQuickPresets: _showQuickPresets,
+              initialDate: _selectedDate,
+              disableFutureDates: _disableFutureDates,
+              disablePastDates: _disablePastDates,
+              maxPastDuration: maxPast,
+              dateOrder: _dateOrder,
+              curveDirection: _curveDirection,
+              showPreview: _showPreview,
+              previewPosition: _previewPosition,
+              calendarScrollDirection: _calendarScrollDirection,
+              firstDayOfWeek: _firstDayOfWeek,
+              enableCellPulse: _enableCellPulse,
+              cellPulseColors: [
+                cellPulseColor,
+                cellPulseColor == AppColors.cyanAccent
+                    ? const Color(0xFF38BDF8)
+                    : cellPulseColor,
+              ],
+              cellPulseDuration: cellPulseDuration,
+              enableDepthBlur: _enableDepthBlur,
+              maxBlurSigma: _maxBlurSigma,
+              minEdgeOpacity: _minEdgeOpacity,
+              wheelCurveRadius: _wheelCurveRadius,
+              enableHaptics: _enableHaptics,
+              enableDynamicBorder: _enableDynamicBorder,
+              style: style,
+            );
 
       if (result != null && mounted) {
         setState(() => _selectedDate = result);
@@ -186,34 +225,73 @@ class _DatePickerShowcaseScreenState extends State<DatePickerShowcaseScreen> {
         );
       }
     } else {
-      final result = await ByDatePicker.showRange(
-        context,
-        layout: _layout,
-        allowLayoutSwitch: _allowLayoutSwitch,
-        showQuickPresets: _showQuickPresets,
-        initialDateRange: _selectedRange,
-        disableFutureDates: _disableFutureDates,
-        disablePastDates: _disablePastDates,
-        maxPastDuration: maxPast,
-        dateOrder: _dateOrder,
-        rangeBehavior: _rangeBehavior,
-        showDurationBadge: _showDurationBadge,
-        curveDirection: _curveDirection,
-        showPreview: _showPreview,
-        previewPosition: _previewPosition,
-        calendarScrollDirection: _calendarScrollDirection,
-        firstDayOfWeek: _firstDayOfWeek,
-        enableCellPulse: _enableCellPulse,
-        cellPulseColors: [cellPulseColor, AppColors.primaryAccent],
-        cellPulseDuration: cellPulseDuration,
-        enableDepthBlur: _enableDepthBlur,
-        maxBlurSigma: _maxBlurSigma,
-        minEdgeOpacity: _minEdgeOpacity,
-        wheelCurveRadius: _wheelCurveRadius,
-        enableHaptics: _enableHaptics,
-        enableDynamicBorder: _enableDynamicBorder,
-        style: style,
-      );
+      final result = _usePopover
+          ? await ByDatePicker.showRangePopover(
+              anchorContext,
+              layout: _layout,
+              allowLayoutSwitch: _allowLayoutSwitch,
+              showQuickPresets: _showQuickPresets,
+              initialDateRange: _selectedRange,
+              disableFutureDates: _disableFutureDates,
+              disablePastDates: _disablePastDates,
+              maxPastDuration: maxPast,
+              dateOrder: _dateOrder,
+              rangeBehavior: _rangeBehavior,
+              showDurationBadge: _showDurationBadge,
+              curveDirection: _curveDirection,
+              showPreview: _showPreview,
+              previewPosition: _previewPosition,
+              calendarScrollDirection: _calendarScrollDirection,
+              firstDayOfWeek: _firstDayOfWeek,
+              enableCellPulse: _enableCellPulse,
+              cellPulseColors: [
+                cellPulseColor,
+                cellPulseColor == AppColors.cyanAccent
+                    ? const Color(0xFF38BDF8)
+                    : cellPulseColor,
+              ],
+              cellPulseDuration: cellPulseDuration,
+              enableDepthBlur: _enableDepthBlur,
+              maxBlurSigma: _maxBlurSigma,
+              minEdgeOpacity: _minEdgeOpacity,
+              wheelCurveRadius: _wheelCurveRadius,
+              enableHaptics: _enableHaptics,
+              enableDynamicBorder: _enableDynamicBorder,
+              style: style,
+            )
+          : await ByDatePicker.showRange(
+              context,
+              layout: _layout,
+              allowLayoutSwitch: _allowLayoutSwitch,
+              showQuickPresets: _showQuickPresets,
+              initialDateRange: _selectedRange,
+              disableFutureDates: _disableFutureDates,
+              disablePastDates: _disablePastDates,
+              maxPastDuration: maxPast,
+              dateOrder: _dateOrder,
+              rangeBehavior: _rangeBehavior,
+              showDurationBadge: _showDurationBadge,
+              curveDirection: _curveDirection,
+              showPreview: _showPreview,
+              previewPosition: _previewPosition,
+              calendarScrollDirection: _calendarScrollDirection,
+              firstDayOfWeek: _firstDayOfWeek,
+              enableCellPulse: _enableCellPulse,
+              cellPulseColors: [
+                cellPulseColor,
+                cellPulseColor == AppColors.cyanAccent
+                    ? const Color(0xFF38BDF8)
+                    : cellPulseColor,
+              ],
+              cellPulseDuration: cellPulseDuration,
+              enableDepthBlur: _enableDepthBlur,
+              maxBlurSigma: _maxBlurSigma,
+              minEdgeOpacity: _minEdgeOpacity,
+              wheelCurveRadius: _wheelCurveRadius,
+              enableHaptics: _enableHaptics,
+              enableDynamicBorder: _enableDynamicBorder,
+              style: style,
+            );
 
       if (result != null && mounted) {
         setState(() => _selectedRange = result);
@@ -353,12 +431,81 @@ final range = await ByDatePicker.showRange(
 );''';
   }
 
+  Widget _buildHoveredDatePicker(BuildContext tooltipCtx) {
+    final accent = _accentSwatches[_accentColorIndex];
+    final style = ByDatePickerStyle(accentColor: accent, pointerColor: accent);
+    final maxPast = _maxPastDays > 0
+        ? Duration(days: _maxPastDays.toInt())
+        : null;
+    final cellPulseColor = _accentSwatches[_cellPulseColorIndex];
+    final cellPulseDuration = Duration(milliseconds: _cellPulseMs.toInt());
+
+    return ByDatePicker(
+      mode: _mode,
+      layout: _layout,
+      allowLayoutSwitch: _allowLayoutSwitch,
+      showQuickPresets: _showQuickPresets,
+      initialDate: _selectedDate,
+      initialDateRange: _selectedRange,
+      disableFutureDates: _disableFutureDates,
+      disablePastDates: _disablePastDates,
+      maxPastDuration: maxPast,
+      dateOrder: _dateOrder,
+      rangeBehavior: _rangeBehavior,
+      showDurationBadge: _showDurationBadge,
+      curveDirection: _curveDirection,
+      showPreview: _showPreview,
+      previewPosition: _previewPosition,
+      calendarScrollDirection: _calendarScrollDirection,
+      firstDayOfWeek: _firstDayOfWeek,
+      enableCellPulse: _enableCellPulse,
+      cellPulseColors: [
+        cellPulseColor,
+        cellPulseColor == AppColors.cyanAccent
+            ? const Color(0xFF38BDF8)
+            : cellPulseColor,
+      ],
+      cellPulseDuration: cellPulseDuration,
+      enableDepthBlur: _enableDepthBlur,
+      maxBlurSigma: _maxBlurSigma,
+      minEdgeOpacity: _minEdgeOpacity,
+      wheelCurveRadius: _wheelCurveRadius,
+      enableHaptics: _enableHaptics,
+      style: style,
+      embedded: true,
+      onConfirmDate: (result) {
+        ByTooltipScope.close(tooltipCtx);
+        setState(() => _selectedDate = result);
+        ToastConfigStore.instance.showFeedback(
+          context,
+          message: 'Selected date: ${_formatDate(result)}',
+          icon: AppIcons.successFilled,
+        );
+      },
+      onConfirmRange: (result) {
+        ByTooltipScope.close(tooltipCtx);
+        setState(() => _selectedRange = result);
+        final days = result.end.difference(result.start).inDays + 1;
+        ToastConfigStore.instance.showFeedback(
+          context,
+          message:
+              'Range: ${_formatDate(result.start)} → ${_formatDate(result.end)} ($days Days)',
+          icon: AppIcons.successFilled,
+        );
+      },
+      onCancel: () => ByTooltipScope.close(tooltipCtx),
+    );
+  }
+
   Widget _horizontalChips(List<Widget> chips) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: chips
-            .map((c) => Padding(padding: const EdgeInsets.only(right: 8), child: c))
+            .map(
+              (c) =>
+                  Padding(padding: const EdgeInsets.only(right: 8), child: c),
+            )
             .toList(),
       ),
     );
@@ -501,8 +648,9 @@ final range = await ByDatePicker.showRange(
                         _mode == ByDatePickerMode.single
                             ? 'Selected Date'
                             : 'Selected Date Range',
-                        style: AppTextStyle.captionBold
-                            .copyWith(color: colors.textSecondary),
+                        style: AppTextStyle.captionBold.copyWith(
+                          color: colors.textSecondary,
+                        ),
                       ),
                       Text(
                         selectedText,
@@ -514,17 +662,73 @@ final range = await ByDatePicker.showRange(
                     ],
                   ),
                   const SizedBox(height: 14),
-                  ByButton(
-                    variant: ByButtonVariant.filled,
-                    size: ByButtonSize.medium,
-                    prefix: const Icon(Icons.calendar_today_rounded, size: 18),
-                    onPressed: _openDatePicker,
-                    child: Text(
-                      _mode == ByDatePickerMode.single
-                          ? 'Open Single Date Picker'
-                          : 'Open Date Range Picker',
-                    ),
-                  ),
+                  _usePopover
+                      ? ByTooltip(
+                          anchor: ByTooltipAnchor.target,
+                          offset: const Offset(0, 8),
+                          width: 340.0,
+                          estimatedHeight: 420.0,
+                          closeDelay: const Duration(milliseconds: 350),
+                          padding: EdgeInsets.zero,
+                          borderRadius:
+                              ByDatePickerDefaults.defaultBorderRadius,
+                          dynamicBorder: _enableDynamicBorder
+                              ? ByDynamicBorder(
+                                  enabled: true,
+                                  colors: [
+                                    _accentSwatches[_accentColorIndex],
+                                    const Color(0xFF38BDF8),
+                                  ],
+                                  width: 2.0,
+                                  repeatCount: 1,
+                                  autoStart: true,
+                                )
+                              : null,
+                          builder: (tooltipCtx) =>
+                              _buildHoveredDatePicker(tooltipCtx),
+                          child: ByButton(
+                            variant: ByButtonVariant.filled,
+                            size: ByButtonSize.medium,
+                            backgroundColor: _accentSwatches[_accentColorIndex],
+                            foregroundColor:
+                                _accentSwatches[_accentColorIndex]
+                                        .computeLuminance() >
+                                    0.6
+                                ? const Color(0xFF0F172A)
+                                : Colors.white,
+                            prefix: const Icon(
+                              Icons.calendar_today_rounded,
+                              size: 18,
+                            ),
+                            onPressed: () {},
+                            child: Text(
+                              _mode == ByDatePickerMode.single
+                                  ? 'Hover to Pick Date'
+                                  : 'Hover to Pick Date Range',
+                            ),
+                          ),
+                        )
+                      : ByButton(
+                          variant: ByButtonVariant.filled,
+                          size: ByButtonSize.medium,
+                          backgroundColor: _accentSwatches[_accentColorIndex],
+                          foregroundColor:
+                              _accentSwatches[_accentColorIndex]
+                                      .computeLuminance() >
+                                  0.6
+                              ? const Color(0xFF0F172A)
+                              : Colors.white,
+                          prefix: const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 18,
+                          ),
+                          onPressed: () => _openDatePicker(context),
+                          child: Text(
+                            _mode == ByDatePickerMode.single
+                                ? 'Open Single Date Picker'
+                                : 'Open Date Range Picker',
+                          ),
+                        ),
                 ],
               ),
             ),
@@ -537,8 +741,9 @@ final range = await ByDatePicker.showRange(
               children: [
                 Text(
                   'Picker Mode:',
-                  style: AppTextStyle.fieldLabel
-                      .copyWith(color: colors.textSecondary),
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _horizontalChips(
@@ -557,46 +762,67 @@ final range = await ByDatePicker.showRange(
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Wheel Layout:',
-                  style: AppTextStyle.fieldLabel
-                      .copyWith(color: colors.textSecondary),
+                  'Presentation:',
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _horizontalChips([
-                    ByShowcaseChoiceChip(
-                      label: '3-COLUMN',
-                      isSelected: _layout == ByDatePickerLayout.multiWheel,
-                      onTap: () {
-                        setState(() {
-                          _layout = ByDatePickerLayout.multiWheel;
-                          _showPreview = false;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: '1-BY-1 (STEP)',
-                      isSelected: _layout == ByDatePickerLayout.stepByStep,
-                      onTap: () {
-                        setState(() {
-                          _layout = ByDatePickerLayout.stepByStep;
-                          _showPreview = true;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: 'CALENDAR',
-                      isSelected: _layout == ByDatePickerLayout.calendar,
-                      onTap: () {
-                        setState(() {
-                          _layout = ByDatePickerLayout.calendar;
-                          _showPreview = false;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                  ]),
+                  ByShowcaseChoiceChip(
+                    label: 'DIALOG',
+                    isSelected: !_usePopover,
+                    onTap: () => setState(() => _usePopover = false),
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: 'TOOLTIP HOVER',
+                    isSelected: _usePopover,
+                    onTap: () => setState(() => _usePopover = true),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                Text(
+                  'Wheel Layout:',
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _horizontalChips([
+                  ByShowcaseChoiceChip(
+                    label: '3-COLUMN',
+                    isSelected: _layout == ByDatePickerLayout.multiWheel,
+                    onTap: () {
+                      setState(() {
+                        _layout = ByDatePickerLayout.multiWheel;
+                        _showPreview = false;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: '1-BY-1 (STEP)',
+                    isSelected: _layout == ByDatePickerLayout.stepByStep,
+                    onTap: () {
+                      setState(() {
+                        _layout = ByDatePickerLayout.stepByStep;
+                        _showPreview = true;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: 'CALENDAR',
+                    isSelected: _layout == ByDatePickerLayout.calendar,
+                    onTap: () {
+                      setState(() {
+                        _layout = ByDatePickerLayout.calendar;
+                        _showPreview = false;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                ]),
                 const SizedBox(height: 12),
                 ByShowcaseSwitchTile(
                   title: 'Allow User Layout Switch',
@@ -622,48 +848,50 @@ final range = await ByDatePicker.showRange(
                 const SizedBox(height: 12),
                 Text(
                   'Date Format Order:',
-                  style: AppTextStyle.fieldLabel
-                      .copyWith(color: colors.textSecondary),
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _horizontalChips([
-                    ByShowcaseChoiceChip(
-                      label: 'DD MMM YYYY',
-                      isSelected: _dateOrder == ByDateFormatOrder.dmy,
-                      onTap: () {
-                        setState(() {
-                          _dateOrder = ByDateFormatOrder.dmy;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: 'MMM DD YYYY',
-                      isSelected: _dateOrder == ByDateFormatOrder.mdy,
-                      onTap: () {
-                        setState(() {
-                          _dateOrder = ByDateFormatOrder.mdy;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: 'YYYY MMM DD',
-                      isSelected: _dateOrder == ByDateFormatOrder.ymd,
-                      onTap: () {
-                        setState(() {
-                          _dateOrder = ByDateFormatOrder.ymd;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                  ]),
+                  ByShowcaseChoiceChip(
+                    label: 'DD MMM YYYY',
+                    isSelected: _dateOrder == ByDateFormatOrder.dmy,
+                    onTap: () {
+                      setState(() {
+                        _dateOrder = ByDateFormatOrder.dmy;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: 'MMM DD YYYY',
+                    isSelected: _dateOrder == ByDateFormatOrder.mdy,
+                    onTap: () {
+                      setState(() {
+                        _dateOrder = ByDateFormatOrder.mdy;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: 'YYYY MMM DD',
+                    isSelected: _dateOrder == ByDateFormatOrder.ymd,
+                    onTap: () {
+                      setState(() {
+                        _dateOrder = ByDateFormatOrder.ymd;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                ]),
                 if (_mode == ByDatePickerMode.range) ...[
                   const SizedBox(height: 12),
                   Text(
                     'Range Validation Behavior:',
-                    style: AppTextStyle.fieldLabel
-                        .copyWith(color: colors.textSecondary),
+                    style: AppTextStyle.fieldLabel.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   _horizontalChips(
@@ -702,45 +930,46 @@ final range = await ByDatePicker.showRange(
               children: [
                 Text(
                   'Wheel Curve Shape:',
-                  style: AppTextStyle.fieldLabel
-                      .copyWith(color: colors.textSecondary),
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _horizontalChips([
-                    ByShowcaseChoiceChip(
-                      label: ') RIGHT',
-                      isSelected:
-                          _curveDirection == ByDateWheelCurveDirection.right,
-                      onTap: () {
-                        setState(() {
-                          _curveDirection = ByDateWheelCurveDirection.right;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: '| STRAIGHT',
-                      isSelected:
-                          _curveDirection == ByDateWheelCurveDirection.straight,
-                      onTap: () {
-                        setState(() {
-                          _curveDirection = ByDateWheelCurveDirection.straight;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: '( LEFT',
-                      isSelected:
-                          _curveDirection == ByDateWheelCurveDirection.left,
-                      onTap: () {
-                        setState(() {
-                          _curveDirection = ByDateWheelCurveDirection.left;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                  ]),
+                  ByShowcaseChoiceChip(
+                    label: ') RIGHT',
+                    isSelected:
+                        _curveDirection == ByDateWheelCurveDirection.right,
+                    onTap: () {
+                      setState(() {
+                        _curveDirection = ByDateWheelCurveDirection.right;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: '| STRAIGHT',
+                    isSelected:
+                        _curveDirection == ByDateWheelCurveDirection.straight,
+                    onTap: () {
+                      setState(() {
+                        _curveDirection = ByDateWheelCurveDirection.straight;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: '( LEFT',
+                    isSelected:
+                        _curveDirection == ByDateWheelCurveDirection.left,
+                    onTap: () {
+                      setState(() {
+                        _curveDirection = ByDateWheelCurveDirection.left;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                ]),
                 const SizedBox(height: 12),
                 ByShowcaseSwitchTile(
                   title: 'Show Weekday & Value Preview',
@@ -756,8 +985,9 @@ final range = await ByDatePicker.showRange(
                   const SizedBox(height: 10),
                   Text(
                     'Preview Position:',
-                    style: AppTextStyle.fieldLabel
-                        .copyWith(color: colors.textSecondary),
+                    style: AppTextStyle.fieldLabel.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   _horizontalChips(
@@ -861,8 +1091,9 @@ final range = await ByDatePicker.showRange(
                 const SizedBox(height: 14),
                 Text(
                   'Accent & Pointer Color:',
-                  style: AppTextStyle.fieldLabel
-                      .copyWith(color: colors.textSecondary),
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 ByColorPalette(
@@ -888,61 +1119,63 @@ final range = await ByDatePicker.showRange(
               children: [
                 Text(
                   'Calendar Scroll Direction:',
-                  style: AppTextStyle.fieldLabel
-                      .copyWith(color: colors.textSecondary),
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _horizontalChips([
-                    ByShowcaseChoiceChip(
-                      label: 'HORIZONTAL',
-                      isSelected: _calendarScrollDirection == Axis.horizontal,
-                      onTap: () {
-                        setState(() {
-                          _calendarScrollDirection = Axis.horizontal;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: 'VERTICAL',
-                      isSelected: _calendarScrollDirection == Axis.vertical,
-                      onTap: () {
-                        setState(() {
-                          _calendarScrollDirection = Axis.vertical;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                  ]),
+                  ByShowcaseChoiceChip(
+                    label: 'HORIZONTAL',
+                    isSelected: _calendarScrollDirection == Axis.horizontal,
+                    onTap: () {
+                      setState(() {
+                        _calendarScrollDirection = Axis.horizontal;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: 'VERTICAL',
+                    isSelected: _calendarScrollDirection == Axis.vertical,
+                    onTap: () {
+                      setState(() {
+                        _calendarScrollDirection = Axis.vertical;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                ]),
                 const SizedBox(height: 12),
                 Text(
                   'First Day of Week:',
-                  style: AppTextStyle.fieldLabel
-                      .copyWith(color: colors.textSecondary),
+                  style: AppTextStyle.fieldLabel.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _horizontalChips([
-                    ByShowcaseChoiceChip(
-                      label: 'MONDAY',
-                      isSelected: _firstDayOfWeek == DateTime.monday,
-                      onTap: () {
-                        setState(() {
-                          _firstDayOfWeek = DateTime.monday;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                    ByShowcaseChoiceChip(
-                      label: 'SUNDAY',
-                      isSelected: _firstDayOfWeek == DateTime.sunday,
-                      onTap: () {
-                        setState(() {
-                          _firstDayOfWeek = DateTime.sunday;
-                          _activePresetIndex = -1;
-                        });
-                      },
-                    ),
-                  ]),
+                  ByShowcaseChoiceChip(
+                    label: 'MONDAY',
+                    isSelected: _firstDayOfWeek == DateTime.monday,
+                    onTap: () {
+                      setState(() {
+                        _firstDayOfWeek = DateTime.monday;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                  ByShowcaseChoiceChip(
+                    label: 'SUNDAY',
+                    isSelected: _firstDayOfWeek == DateTime.sunday,
+                    onTap: () {
+                      setState(() {
+                        _firstDayOfWeek = DateTime.sunday;
+                        _activePresetIndex = -1;
+                      });
+                    },
+                  ),
+                ]),
                 const SizedBox(height: 12),
                 ByShowcaseSwitchTile(
                   title: 'Calendar Cell & Range Pulse',
@@ -972,8 +1205,9 @@ final range = await ByDatePicker.showRange(
                   ),
                   Text(
                     'Cell & Range Pulse Color:',
-                    style: AppTextStyle.fieldLabel
-                        .copyWith(color: colors.textSecondary),
+                    style: AppTextStyle.fieldLabel.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   ByColorPalette(

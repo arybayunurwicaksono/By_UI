@@ -12,6 +12,7 @@ import '../screens/sequence_showcase_screen.dart';
 import '../screens/sidebar_showcase_screen.dart';
 import '../screens/tab_bar_showcase_screen.dart';
 import '../screens/text_field_showcase_screen.dart';
+import '../screens/time_picker_showcase_screen.dart';
 import '../screens/toast_showcase_screen.dart';
 
 /// Centralized router helper for transitioning between showcase screens.
@@ -69,6 +70,9 @@ class ShowcaseNavigator {
         break;
       case 'ByDatePicker':
         targetScreen = const DatePickerShowcaseScreen();
+        break;
+      case 'ByTimePicker':
+        targetScreen = const TimePickerShowcaseScreen();
         break;
     }
 

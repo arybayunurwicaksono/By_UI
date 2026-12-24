@@ -40,10 +40,18 @@ A modern, highly customizable Flutter UI component library featuring dynamic bor
 | :---: | :---: | :---: | :---: |
 | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_text_field.gif" width="210" alt="ByTextField Kinetic Motion, Debounce & Search" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_wheel_calendar.gif" width="210" alt="ByDatePicker Wheel and Scrollable Calendar" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_date_picker_step_by_step.gif" width="210" alt="ByDatePicker Step-by-Step Selection" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/by_appbar_loading.gif" width="210" alt="ByAppBar Static and Floating Loading Pulse" /> |
 
+### Time Pickers
+| Time Picker (`Radial Wheels`) | Time Picker (`Analog Dial`) |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/0.2.7/ByTimePicker%20-%20wheels.png" width="210" alt="ByTimePicker Radial Wheels" /> | <img src="https://raw.githubusercontent.com/arybayunurwicaksono/By_UI/main/doc/preview/0.2.7/ByTimePicker%20-%20analog.png" width="210" alt="ByTimePicker Interactive Analog Dial" /> |
+
 ---
 
 ## ✨ Highlights
 
+* ⏱️ **ByTimePicker (Radial Wheels, Step-by-Step & Analog Clock Dial)**:
+  * **3 Layouts**: `multiWheel`, guided `stepByStep`, and interactive `analog` clock dial (`ByAnalogClockView`) with `allowLayoutSwitch`, `ByDynamicBorderLayer` dial pulses, and `showQuickPresets`.
+  * **Single, Range & Popover Modes**: `ByTimePicker.show`, `ByTimePicker.showRange` (`allowOvernightRange`, `showDurationBadge`), and anchored `showPopover` / `showRangePopover` (shared with `ByDatePicker` via `ByPopoverOverlay`).
 * ⌨️ **ByTextField (Kinetic Input, Search & Clear Effects)**:
   * **Input Type Presets (`ByTextFieldType`)**: `text`, `password` (`*` masking + suffix toggle), `search` (`ByTextField.search`), `number`, `decimal`, `email`, `phone`, `url`, and `multiline` with custom `width`/`height`/`padding` overrides.
   * **Debounce Pulse, Search & Clear Effects**: Periodic `topLeft` loading pulse (`isLoading` / `onSearch`), suffix `ByTooltip` error info, kinetic motion (`scalePop`, `shake`, `shakeAndTilt`, `nod`, `squashPop`), and snapshot clear animations (`tiltDrop`, `scatter`, `fade`).
@@ -156,7 +164,7 @@ Add `by_ui` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  by_ui: ^0.2.6
+  by_ui: ^0.2.7
 ```
 
 Or run:

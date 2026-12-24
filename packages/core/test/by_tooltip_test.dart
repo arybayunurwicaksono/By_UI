@@ -409,5 +409,53 @@ void main() {
 
       expect(find.text('Close Alias Card'), findsNothing);
     });
+
+    testWidgets(
+        'openOnHover: false and closeOnPointerExit: false behave as click-triggered persistent popover',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: ByTooltip(
+                openOnHover: false,
+                closeOnPointerExit: false,
+                openDelay: Duration.zero,
+                closeDelay: const Duration(milliseconds: 50),
+                builder: (context) => ElevatedButton(
+                  onPressed: () => ByTooltipScope.close(context),
+                  child: const Text('Persistent Popover'),
+                ),
+                child: const Text('Click Trigger'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      await tester.pump();
+      await gesture.moveTo(tester.getCenter(find.text('Click Trigger')));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Hovering does not open when openOnHover is false
+      expect(find.text('Persistent Popover'), findsNothing);
+
+      // Tapping opens it
+      await tester.tap(find.text('Click Trigger'));
+      await tester.pumpAndSettle();
+      expect(find.text('Persistent Popover'), findsOneWidget);
+
+      // Moving pointer away does not close when closeOnPointerExit is false
+      await gesture.moveTo(Offset.zero);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Persistent Popover'), findsOneWidget);
+
+      // Closing via ByTooltipScope.close works
+      await tester.tap(find.text('Persistent Popover'));
+      await tester.pumpAndSettle();
+      expect(find.text('Persistent Popover'), findsNothing);
+    });
   });
 }

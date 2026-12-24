@@ -5,6 +5,23 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.7
+
+### Added
+* **`ByTimePicker` (Radial Wheels, Step-by-Step & Analog Clock Dial)**:
+  * Added `ByTimePicker` (`ByTimePicker.show`, `ByTimePicker.showRange`, `ByTimePicker.showPopover`, `ByTimePicker.showRangePopover`) supporting `ByTimePickerLayout.multiWheel`, `stepByStep`, and interactive `analog` (`ByAnalogClockView`) layouts with `allowLayoutSwitch`.
+  * Added 12-hour (`ByTimeFormat.h12` with `AM`/`PM`) and 24-hour (`ByTimeFormat.h24`) formats, `minuteInterval`, `minTime`/`maxTime`, `disableFutureTimes`, `disablePastTimes`, and `selectableTimePredicate`.
+  * Added `ByTimePickerMode.range` (`ByTimeRange`, `ByTimeRangeBehavior.autoPush`/`hardClamp`, `allowOvernightRange`, `showDurationBadge`), `showQuickPresets`, `autoSwitchToMinute`, and `ByDynamicBorderLayer` dial pulses (`enableDialPulse`).
+* **Target-Anchored Popover Support (`ByPopoverOverlay`, `ByDatePicker`, `ByTooltip`)**:
+  * Added `ByPopoverOverlay.show` shared anchored popover helper and `ByDatePicker.showPopover` / `ByDatePicker.showRangePopover` (with `fallbackToDialogOnTightSpace` and `embedded` support).
+  * Added `estimatedHeight`, `openOnHover`, and `closeOnPointerExit` to `ByTooltip` for click-triggered persistent popovers.
+* **`ByNodeGraph` Partner Midpoint Expand Placement & Edge Label Positioning (Opt-In)**:
+  * Added `ByExpandPlacement` (`nodeCorner`, `partnerMidpoint`) to `ByExpandIconConfig.placement` so expand buttons can anchor at the midpoint of the partner/spouse connector line (falling back to `nodeCorner` when no visible partners exist).
+  * Added `ByEdgeLabelPosition` (`onLine`, `aboveLine`, `belowLine`), `ByEdge.labelPosition`, `ByEdge.labelOffset`, `ByGraphConfig.edgeLabelPosition`, and `ByGraphConfig.edgeLabelLineGap`.
+* **Showcase App (`apps/sample`)**:
+  * Added `TimePickerShowcaseScreen` and registered `ByTimePicker` in `ByDrawer` & `ShowcaseNavigator`.
+  * Updated `DatePickerShowcaseScreen` with anchored popover preview and `NodeGraphShowcaseScreen` with `Expand Button Placement`, `Edge Label Position`, `Edge Label Line Gap`, `Partner Spacing`, and updated `Family Tree` preset (`"Spouse"` lateral edges + `partnerMidpoint`).
+
 ## 0.2.6
 
 ### Changed
