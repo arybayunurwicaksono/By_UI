@@ -795,5 +795,42 @@ void main() {
       expect(find.byIcon(Icons.check_rounded), findsNothing);
       expect(find.text('Submit'), findsOneWidget);
     });
+
+    testWidgets(
+        'does not render inner CircularProgressIndicator by default during loading (outer pulse only)',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByButton(
+              isLoading: true,
+              onPressed: () {},
+              child: const Text('Save'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(ByDynamicBorderLayer), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ByButton(
+              isLoading: true,
+              showInnerLoadingIndicator: true,
+              onPressed: () {},
+              child: const Text('Save'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(ByDynamicBorderLayer), findsOneWidget);
+    });
   });
 }

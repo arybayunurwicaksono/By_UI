@@ -5,6 +5,13 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.9
+
+### Fixed
+* **`ByButton` Duplicate Loading Indicator**:
+  * Removed the hardcoded inner `CircularProgressIndicator` during `ByButtonState.loading` by default so the outer `ByDynamicBorderLayer` perimeter pulse remains the sole loading indicator.
+  * Added opt-in `showInnerLoadingIndicator` (default `false`) on `ByButton` (and `.gradient`, `.outline`, `.ghost`) for callers who explicitly want an inner spinner.
+
 ## 0.2.8
 
 ### Changed

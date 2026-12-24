@@ -51,6 +51,12 @@ class ByButton extends StatefulWidget {
   /// Explicit loading override. If true, forces the button into circular loading state.
   final bool? isLoading;
 
+  /// Whether to render an inner [CircularProgressIndicator] inside the morphed
+  /// circle during loading in addition to the outer [ByDynamicBorderLayer] pulse.
+  ///
+  /// Defaults to `false` so the outer perimeter pulse acts as the sole loading indicator.
+  final bool showInnerLoadingIndicator;
+
   /// Explicit transactional state (idle, loading, success, error).
   final ByButtonState state;
 
@@ -201,6 +207,7 @@ class ByButton extends StatefulWidget {
     this.badgeAlignment = Alignment.topRight,
     this.isEnabled,
     this.isLoading,
+    this.showInnerLoadingIndicator = false,
     this.state = ByButtonState.idle,
     this.resultDuration = const Duration(milliseconds: 1000),
     this.variant = ByButtonVariant.filled,
@@ -257,6 +264,7 @@ class ByButton extends StatefulWidget {
     this.badgeAlignment = Alignment.topRight,
     this.isEnabled,
     this.isLoading,
+    this.showInnerLoadingIndicator = false,
     this.state = ByButtonState.idle,
     this.resultDuration = const Duration(milliseconds: 1000),
     this.size = ByButtonSize.medium,
@@ -312,6 +320,7 @@ class ByButton extends StatefulWidget {
     this.badgeAlignment = Alignment.topRight,
     this.isEnabled,
     this.isLoading,
+    this.showInnerLoadingIndicator = false,
     this.state = ByButtonState.idle,
     this.resultDuration = const Duration(milliseconds: 1000),
     this.size = ByButtonSize.medium,
@@ -367,6 +376,7 @@ class ByButton extends StatefulWidget {
     this.badgeAlignment = Alignment.topRight,
     this.isEnabled,
     this.isLoading,
+    this.showInnerLoadingIndicator = false,
     this.state = ByButtonState.idle,
     this.resultDuration = const Duration(milliseconds: 1000),
     this.size = ByButtonSize.medium,
@@ -1033,8 +1043,9 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
                       );
                     }(),
 
-                    // Morphed Circular Loading Spinner
-                    if (morphProgress > 0.35 &&
+                    // Morphed Circular Loading Spinner (opt-in only; outer ByDynamicBorderLayer is default)
+                    if (widget.showInnerLoadingIndicator &&
+                        morphProgress > 0.35 &&
                         _effectiveState == ByButtonState.loading)
                       Opacity(
                         opacity:

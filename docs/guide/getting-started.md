@@ -8,7 +8,7 @@ Add `by_ui` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  by_ui: ^0.2.8
+  by_ui: ^0.2.9
 ```
 
 Or install via CLI:
