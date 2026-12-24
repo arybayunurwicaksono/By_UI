@@ -170,7 +170,7 @@ class ByButton extends StatefulWidget {
   /// Duration for the width shrink/expand morph animation. Defaults to `300ms`.
   final Duration morphDuration;
 
-  /// Curve for the morph animation. Defaults to [Curves.easeInOutCubic].
+  /// Curve for the morph animation. Defaults to [Curves.easeInOutCubicEmphasized].
   final Curve morphCurve;
 
   /// Optional custom dynamic border configuration for the circular loading progress indicator.
@@ -238,7 +238,7 @@ class ByButton extends StatefulWidget {
     this.ambientPulseInterval = const Duration(seconds: 5),
     this.enableShimmer = false,
     this.morphDuration = const Duration(milliseconds: 300),
-    this.morphCurve = Curves.easeInOutCubic,
+    this.morphCurve = Curves.easeInOutCubicEmphasized,
     this.loadingPulseConfig,
     this.stateTransitionPulseConfig,
     this.dynamicBorder,
@@ -293,7 +293,7 @@ class ByButton extends StatefulWidget {
     this.ambientPulseInterval = const Duration(seconds: 5),
     this.enableShimmer = false,
     this.morphDuration = const Duration(milliseconds: 300),
-    this.morphCurve = Curves.easeInOutCubic,
+    this.morphCurve = Curves.easeInOutCubicEmphasized,
     this.loadingPulseConfig,
     this.stateTransitionPulseConfig,
     this.dynamicBorder,
@@ -348,7 +348,7 @@ class ByButton extends StatefulWidget {
     this.ambientPulseInterval = const Duration(seconds: 5),
     this.enableShimmer = false,
     this.morphDuration = const Duration(milliseconds: 300),
-    this.morphCurve = Curves.easeInOutCubic,
+    this.morphCurve = Curves.easeInOutCubicEmphasized,
     this.loadingPulseConfig,
     this.stateTransitionPulseConfig,
     this.dynamicBorder,
@@ -403,7 +403,7 @@ class ByButton extends StatefulWidget {
     this.ambientPulseInterval = const Duration(seconds: 5),
     this.enableShimmer = false,
     this.morphDuration = const Duration(milliseconds: 300),
-    this.morphCurve = Curves.easeInOutCubic,
+    this.morphCurve = Curves.easeInOutCubicEmphasized,
     this.loadingPulseConfig,
     this.stateTransitionPulseConfig,
     this.dynamicBorder,
@@ -438,6 +438,7 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
   // Internal transaction tracking
   bool _internalLoading = false;
   ByButtonState _activeState = ByButtonState.idle;
+  bool _wasMorphed = false;
   Timer? _resultTimer;
   Timer? _ambientTimer;
   bool _isTransitionPulsing = false;
@@ -537,7 +538,8 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
     _statePulseController = ByDynamicBorderController();
     _ambientPulseController = ByDynamicBorderController();
 
-    if (_isMorphedOrLoading) {
+    _wasMorphed = _isMorphedOrLoading;
+    if (_wasMorphed) {
       _morphController.value = 1.0;
       _resultScaleController.value = 1.0;
     }
@@ -599,9 +601,15 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
   void didUpdateWidget(covariant ByButton oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    // Update morph duration if changed
+    // Update morph duration / curve if changed
     if (widget.morphDuration != oldWidget.morphDuration) {
       _morphController.duration = widget.morphDuration;
+    }
+    if (widget.morphCurve != oldWidget.morphCurve) {
+      _morphAnimation = CurvedAnimation(
+        parent: _morphController,
+        curve: widget.morphCurve,
+      );
     }
 
     if (widget.dynamicBorder?.sensorEntranceDuration !=
@@ -611,10 +619,19 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
               const Duration(milliseconds: 300);
     }
 
-    // Handle isEnabled state transition pulse
+    // Handle external state / isLoading changes with internal async coordination
+    final newMorphed = _isMorphedOrLoading;
+    final bool hasInternalTransaction = _internalLoading ||
+        (_resultTimer?.isActive ?? false) ||
+        _activeState != ByButtonState.idle;
+
+    // Handle isEnabled state transition pulse (decoupled from morph/loading)
     final oldEnabled = oldWidget.isEnabled ?? (oldWidget.onPressed != null);
     final newEnabled = _effectiveEnabled;
-    if (oldEnabled != newEnabled && widget.enableStateTransitionPulse) {
+    if (oldEnabled != newEnabled &&
+        widget.enableStateTransitionPulse &&
+        !newMorphed &&
+        !_wasMorphed) {
       _triggerStateTransitionPulse(newEnabled);
     }
 
@@ -633,17 +650,18 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
       _startAmbientTimerIfNeeded();
     }
 
-    // Handle external state / isLoading changes
-    final oldMorphed = (oldWidget.isLoading == true) ||
-        (oldWidget.state != ByButtonState.idle);
-    final newMorphed = _isMorphedOrLoading;
-    if (oldMorphed != newMorphed) {
+    if (_wasMorphed != newMorphed) {
+      _wasMorphed = newMorphed;
       if (newMorphed) {
+        _isTransitionPulsing = false;
         _handlePulseStart();
         _captureNaturalWidth();
         _morphController.forward();
-        _resultScaleController.forward();
-      } else {
+        if (_effectiveState == ByButtonState.success ||
+            _effectiveState == ByButtonState.error) {
+          _resultScaleController.forward();
+        }
+      } else if (!hasInternalTransaction) {
         _morphController.reverse().then((_) {
           if (mounted && !_isMorphedOrLoading) {
             _handlePulseComplete();
@@ -651,6 +669,10 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
         });
         _resultScaleController.reverse();
       }
+    } else if (widget.state != oldWidget.state &&
+        (widget.state == ByButtonState.success ||
+            widget.state == ByButtonState.error)) {
+      _resultScaleController.forward(from: 0.0);
     }
   }
 
@@ -701,13 +723,16 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
         setState(() {
           _activeState = ByButtonState.idle;
           _internalLoading = false;
+          _wasMorphed = _isMorphedOrLoading;
         });
-        _resultScaleController.reverse();
-        _morphController.reverse().then((_) {
-          if (mounted && !_isMorphedOrLoading) {
-            _handlePulseComplete();
-          }
-        });
+        if (!_isMorphedOrLoading) {
+          _resultScaleController.reverse();
+          _morphController.reverse().then((_) {
+            if (mounted && !_isMorphedOrLoading) {
+              _handlePulseComplete();
+            }
+          });
+        }
       }
     });
   }
@@ -725,8 +750,10 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
       _captureNaturalWidth();
       _handlePulseStart();
       setState(() {
+        _isTransitionPulsing = false;
         _internalLoading = true;
         _activeState = ByButtonState.loading;
+        _wasMorphed = true;
       });
       _morphController.forward();
 
@@ -989,9 +1016,9 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
                           morphProgress > 0.0 || widget.width != null;
 
                       return Opacity(
-                        opacity: (1.0 - morphProgress * 2.8).clamp(0.0, 1.0),
+                        opacity: (1.0 - morphProgress * 2.5).clamp(0.0, 1.0),
                         child: Offstage(
-                          offstage: morphProgress >= 0.35,
+                          offstage: morphProgress >= 0.40,
                           child: ClipRect(
                             child: isBounded
                                 ? OverflowBox(
@@ -1005,6 +1032,23 @@ class _ByButtonState extends State<ByButton> with TickerProviderStateMixin {
                         ),
                       );
                     }(),
+
+                    // Morphed Circular Loading Spinner
+                    if (morphProgress > 0.35 &&
+                        _effectiveState == ByButtonState.loading)
+                      Opacity(
+                        opacity:
+                            ((morphProgress - 0.35) / 0.65).clamp(0.0, 1.0),
+                        child: SizedBox(
+                          width: resolvedHeight * 0.42,
+                          height: resolvedHeight * 0.42,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.0,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(effectiveFg),
+                          ),
+                        ),
+                      ),
 
                     // Morphed Circular Result Content (Success Check or Error Cross)
                     if (morphProgress > 0.3 &&

@@ -751,5 +751,49 @@ void main() {
       expect(find.text('Cancel'), findsOneWidget);
       expect(find.text('Confirm'), findsOneWidget);
     });
+
+    testWidgets(
+        'external isLoading turning false during async resultDuration preserves success icon until restore',
+        (tester) async {
+      bool externalLoading = false;
+      late StateSetter setOuterState;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setOuterState = setState;
+                return ByButton(
+                  width: 220,
+                  isLoading: externalLoading,
+                  resultDuration: const Duration(milliseconds: 600),
+                  onPressed: () async {
+                    setOuterState(() => externalLoading = true);
+                    await Future<void>.delayed(
+                        const Duration(milliseconds: 100));
+                    setOuterState(() => externalLoading = false);
+                  },
+                  child: const Text('Submit'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Submit'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+
+      // External isLoading is now false, but success icon should remain visible during resultDuration
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.check_rounded), findsNothing);
+      expect(find.text('Submit'), findsOneWidget);
+    });
   });
 }

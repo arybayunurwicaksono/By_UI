@@ -5,6 +5,13 @@ All notable changes to the `by_ui` package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.2.8
+
+### Changed
+* **`ByButton` Morph & Async State Coordination**:
+  * Coordinated external `isLoading` / `state` updates with active auto-async `onPressed` transactions and `resultDuration` so external `isLoading = false` does not prematurely cut off the result icon or double-trigger morph animations.
+  * Updated default `morphCurve` to `Curves.easeInOutCubicEmphasized`, synchronized content fade-out over the first 40% of the morph with a smooth `CircularProgressIndicator` fade-in, and decoupled `enableStateTransitionPulse` from active morph/loading states.
+
 ## 0.2.7
 
 ### Added
